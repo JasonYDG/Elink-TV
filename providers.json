@@ -113,5 +113,25 @@
     "reysc/M3U8",
     "master",
     "mk1.conf"
+  ],
+  [
+    "reysc/M3U8",
+    "master",
+    "ntPlayer_ALL.txt"
+  ],
+  [
+    "hewittchoi/mytvlist",
+    "master",
+    "ZB.txt"
+  ],
+  [
+    "TVPlayerSupport/OnlyForMe",
+    "master",
+    "myPlaylistCn.txt"
+  ],
+  [
+    "wangjiezhe/wcb1969-iptv",
+    "main",
+    "上海联通IPTV直播源.txt"
   ]
 ]

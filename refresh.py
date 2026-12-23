@@ -14,6 +14,7 @@ NAMES.update({'上海卫视':21,'上海新闻':22,'上海都市':23,'上海电�
               '上海教育电视台':28,'上海ICS':30,'上海ICS外语':30,'ICS外语':30,'炫动卡通':29,'福建东南卫视':55})
 IDS = list(range(1,34))+list(range(41,72))
 def channel(s,group,url):
+    s=re.sub(r'^(?:华为(?:576|720|1080比较卡)?|江苏移动)-','',s)
     t=re.sub(r'[\s_·－-]+','',s.upper().replace('＋','+'))
     if re.search('4K|8K|2160P|HEVC|HDR|广播|轮播|回看|解说|购物精选',t): return
     tv = re.match(r'^(?:CCTV|央视|中央)0?(1[0-7]|[1-9])(?![0-9])(.*)$',t)
@@ -85,12 +86,16 @@ def read_source(i,folder):
     try:
         if folder:raw=(folder/(str(i)+'.m3u')).read_bytes()
         else:
+            path=urllib.parse.quote(path,safe='/')
             url=f'https://raw.githubusercontent.com/{repo}/{ref}/{path}'
             req=urllib.request.Request(url,headers={'User-Agent':'TVDirectory/1.1','Accept-Encoding':'identity'})
             with urllib.request.urlopen(req,timeout=14) as resp:
                 raw=resp.read(3500001)
         if len(raw)>3500000:return []
-        return parse(raw.decode('utf-8-sig','replace'))
+        rows=parse(raw.decode('utf-8-sig','replace'))
+        if repo in {'reysc/M3U8','hewittchoi/mytvlist','TVPlayerSupport/OnlyForMe','wangjiezhe/wcb1969-iptv'}:
+            return [(n,u) for n,u in rows if 21<=n<=33]
+        return rows
     except Exception as e:
         print('Unavailable',repo,type(e).__name__)
         return []
