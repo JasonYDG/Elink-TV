@@ -85,7 +85,7 @@ def report(data, pairs):
     names.update({4:'CCTV-4 亚洲',18:'CCTV-5+ 体育赛事',19:'CCTV-4 欧洲',20:'CCTV-4 美洲'})
     names.update({n+21:title for n,title in enumerate(SH)})
     names.update({n+41:title+'卫视' for n,title in enumerate(SAT)})
-    lines=['# ELINK 电视 · 逐台检测','',f"北京时间 {when:%Y-%m-%d %H:%M}　·　每 4 小时自动检查",'',
+    lines=['# ELINK 电视 · 逐台检测','',f"北京时间 {when:%Y-%m-%d %H:%M}　·　每 2 小时自动检查",'',
         f"在 {len(pairs)} 条候选线路中，{data['sampled_routes']} 条返回了媒体分片。"
         f"共检查 {len(IDS)} 个频道，{len(responses)} 个收到分片，{len(good)} 个解出了画面。",'']
     if not data.get('decoder_available',True):

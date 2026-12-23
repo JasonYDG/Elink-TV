@@ -1,7 +1,7 @@
 name: Refresh TV directory
 on:
   schedule:
-    - cron: '17 */4 * * *'
+    - cron: '17 */2 * * *'
   workflow_dispatch:
   push:
     branches: [main]
