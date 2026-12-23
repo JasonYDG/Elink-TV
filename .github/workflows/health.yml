@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Update catalog
@@ -24,6 +24,20 @@ jobs:
       - name: Prepare video decoder
         run: |
           if ! command -v ffmpeg >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/elink-decoder"
+            echo 'imageio-ffmpeg==0.8.2 --hash=sha256:4749aa8d7c46c0c194373e97d0dba0b8cee66cd1c4fcea84a91ac37d46f79dc1' > "$RUNNER_TEMP/decoder.txt"
+            if timeout -k 5 80 python3 -m pip install --require-hashes --no-deps --only-binary=:all: --disable-pip-version-check --retries 1 --target "$RUNNER_TEMP/elink-decoder" -r "$RUNNER_TEMP/decoder.txt"; then
+              for binary in "$RUNNER_TEMP"/elink-decoder/imageio_ffmpeg/binaries/ffmpeg*; do
+                if [ -f "$binary" ]; then
+                  chmod u+x "$binary"
+                  if "$binary" -version >/dev/null; then
+                    ln -s "$binary" "$RUNNER_TEMP/elink-decoder/ffmpeg"
+                    echo "$RUNNER_TEMP/elink-decoder" >> "$GITHUB_PATH"
+                    exit 0
+                  fi
+                fi
+              done
+            fi
             opts=(-o Acquire::Retries=1 -o Acquire::http::Timeout=12 -o Acquire::https::Timeout=12)
             sudo timeout -k 5 55 apt-get "${opts[@]}" -qq update || echo "Try cached package lists."
             sudo timeout -k 5 110 apt-get "${opts[@]}" -qq install -y --no-install-recommends ffmpeg || echo "Decoder unavailable, sample media only."
