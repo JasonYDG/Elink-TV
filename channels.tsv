@@ -30,6 +30,7 @@
 2	http://198.204.228.26/live/cctv2hd.m3u8
 2	http://204.12.221.218:8181/3m1080p/cctv2.m3u8
 2	http://39.134.115.163:8080/PLTV/88888910/224/3221225619/index.m3u8
+2	https://cctvcnch5ca.v.wscdns.com/live/cctv2_2/index.m3u8?contentid=2820180516001
 2	https://pi.0472.org/hls/cctv2.m3u8
 2	https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-2-HQ/G_CCTV-2-HQ.m3u8
 2	http://112.27.235.94:8000/hls/2/index.m3u8
@@ -49,7 +50,6 @@
 2	http://ott.mobaibox.com/PLTV/3/224/3221227543/index.m3u8
 2	http://ottrrs.hl.chinamobile.com/PLTV/88888888/224/3221225588/index.m3u8
 2	http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-2-HQ/G_CCTV-2-HQ.m3u8
-2	http://39.134.115.163:8080/PLTV/88888910/224/3221225643/index.m3u8
 3	http://74.91.26.218:82/live/cctv3hd.m3u8
 3	http://107.150.60.122/live/cctv3hd.m3u8
 3	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=cctv3hd
@@ -71,15 +71,16 @@
 3	http://mqiptv.com:8014/ch/custom78/mqlive.m3u8
 3	http://newvideo.dangtutv.cn:8278/CCTVzongyi/playlist.m3u8
 3	http://183.207.249.35/PLTV/4/224/3221227295/index.m3u8
-3	http://39.134.176.166/hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221230740/index.m3u8
 3	http://39.135.138.58:18890/PLTV/88888888/224/3221225634/index.m3u8
 3	http://39.135.138.59:18890/PLTV/88888910/224/3221225647/index.m3u8
 3	http://[2409:8087:1e03:21::2]:6060/cms001/ch00000090990000001186/index.m3u8
 3	http://ott.js.chinamobile.com/PLTV/3/224/3221227650/index.m3u8
+3	http://ott.mobaibox.com/PLTV/3/224/3221228499/index.m3u8
 4	http://74.91.26.218:82/live/cctv4hd.m3u8
 4	http://173.208.212.130:8181/1080p/cctv4.m3u8
 4	http://107.150.60.122/live/cctv4hd.m3u8
 4	http://39.134.115.163:8080/PLTV/88888910/224/3221225621/index.m3u8
+4	https://cctvksh5ca.v.kcdnvip.com/clive/cctv4_2/index.m3u8?contentid=2820180516001
 4	https://pi.0472.org/hls/cctv4.m3u8
 4	https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-4-HQ/G_CCTV-4-HQ.m3u8
 4	http://104.152.209.49:8181/720p/cctv4.m3u8
@@ -101,7 +102,6 @@
 4	http://[2409:8087:1e03:21::2]:6060/cms001/ch00000090990000001221/index.m3u8
 4	http://dbiptv.sn.chinamobile.com/PLTV/88888890/224/3221226223/index.m3u8
 4	http://ott.js.chinamobile.com/PLTV/3/224/3221227658/index.m3u8
-4	http://ott.mobaibox.com/PLTV/3/224/3221227549/index.m3u8
 5	http://107.150.60.122/live/cctv5hd.m3u8
 5	http://39.134.115.163:8080/PLTV/88888910/224/3221225633/index.m3u8
 5	https://pi.0472.org/hls/cctv5.m3u8
@@ -119,9 +119,9 @@
 5	http://gmxw.7766.org:808/hls/93/index.m3u8
 5	http://mqiptv.com:8014/ch/custom76/mqlive.m3u8
 5	http://newvideo.dangtutv.cn:8278/CCTVsports/playlist.m3u8
+5	http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-5-HQ/G_CCTV-5-HQ.m3u8
 5	http://183.207.249.35/PLTV/4/224/3221227381/index.m3u8
 5	http://223.110.245.145/ott.js.chinamobile.com/PLTV/3/224/3221227166/index.m3u8
-5	http://39.134.176.166/hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221230734/index.m3u8
 5	http://39.134.24.161/dbiptv.sn.chinamobile.com/PLTV/88888890/224/3221226395/index.m3u8
 5	http://39.135.138.58:18890/PLTV/88888888/224/3221225633/index.m3u8
 5	http://[2409:8087:1e03:21::2]:6060/cms001/ch00000090990000001187/index.m3u8
@@ -152,8 +152,8 @@
 6	http://183.207.249.15/PLTV/3/224/3221225548/index.m3u8
 6	http://183.207.249.9/PLTV/3/224/3221225548/index.m3u8
 6	http://39.134.115.163:8080/PLTV/88888910/224/3221225632/index.m3u8
-6	http://39.134.176.166/hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221230685/index.m3u8
 6	http://39.135.138.58:18890/PLTV/88888888/224/3221225632/index.m3u8
+6	http://39.135.138.59:18890/PLTV/88888910/224/3221225650/index.m3u8
 7	http://74.91.26.218:82/live/cctv7hd.m3u8
 7	http://107.150.60.122/live/cctv7hd.m3u8
 7	http://69.30.245.50/live/cctv7.m3u8
@@ -204,15 +204,14 @@
 8	http://223.110.245.139:80/PLTV/4/224/3221227304/index.m3u8
 8	http://223.110.245.151/ott.js.chinamobile.com/PLTV/3/224/3221227204/index.m3u8
 8	http://39.134.115.163:8080/PLTV/88888910/224/3221225631/index.m3u8
-8	http://39.134.176.166/hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221230737/index.m3u8
 8	http://39.134.24.162/dbiptv.sn.chinamobile.com/PLTV/88888890/224/3221226012/index.m3u8
+8	http://39.135.138.58:18890/PLTV/88888888/224/3221225635/index.m3u8
 9	http://192.151.150.154/live/cctv9hd.m3u8
 9	https://xykt-fix.github.io/Y77.m3u8
 9	http://107.150.60.122/live/cctv9hd.m3u8
 9	http://74.91.26.218:82/live/cctv9hd.m3u8
 9	http://173.208.234.146/live/cctv9.m3u8
 9	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=cctv9hd
-9	http://play.kankanlive.com/live/1698423397390920.m3u8
 9	https://cdn.metvbox.stream/v2/live/hv5gxvmgu90u/b490f5a4578e0e98/476893.m3u8
 9	https://pi.0472.org/hls/cctv9.m3u8
 9	https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-9-HQ/G_CCTV-9-HQ.m3u8
@@ -223,6 +222,7 @@
 9	http://198.204.228.26/live/cctv9hd.m3u8
 9	http://223.110.242.142:6610/cntv/live1/HD-8000k-1080P-cctv9/1.m3u8
 9	http://mqiptv.com:8014/ch/custom72/mqlive.m3u8
+9	http://play.kankanlive.com/live/1698423397390920.m3u8
 9	http://183.207.249.6/PLTV/3/224/3221225532/index.m3u8
 9	http://223.110.245.161/ott.js.chinamobile.com/PLTV/3/224/3221225868/index.m3u8
 9	http://39.134.115.163:8080/PLTV/88888910/224/3221225646/index.m3u8
@@ -264,6 +264,7 @@
 11	http://198.204.228.26/live/cctv11hd.m3u8
 11	http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-11-HQ/G_CCTV-11-HQ.m3u8
 11	http://ottrrs.hl.chinamobile.com/PLTV/88888888/224/3221225597/index.m3u8
+11	https://cctvtxyh5ca.liveplay.myqcloud.com/live/cctv11_2/index.m3u8?contentid=2820180516001
 11	https://cdn.metvbox.stream/v2/live/hv5gxvmgu90u/b490f5a4578e0e98/476897.m3u8
 11	https://pi.0472.org/hls/cctv11.m3u8
 11	http://104.152.209.49:8181/720p/cctv11.m3u8
@@ -289,6 +290,7 @@
 12	http://222.223.41.27:8888/hls/12/index.m3u8
 12	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=cctv12hd
 12	http://ottrrs.hl.chinamobile.com/PLTV/88888888/224/3221225731/index.m3u8
+12	https://cctvalih5ca.v.myalicdn.com/live/cctv12_2/index.m3u8?contentid=2820180516001
 12	https://pi.0472.org/hls/cctv12.m3u8
 12	http://112.27.235.94:8000/hls/13/index.m3u8
 12	http://125.210.152.18:9090/live/CCTV12HD_H265.m3u8
@@ -308,7 +310,6 @@
 12	http://ott.js.chinamobile.com/PLTV/3/224/3221227655/index.m3u8
 12	http://ott.mobaibox.com/PLTV/3/224/3221227637/index.m3u8
 12	http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-12-HQ/G_CCTV-12-HQ.m3u8
-12	http://39.135.138.58:18890/PLTV/88888888/224/3221225637/index.m3u8
 13	http://ali-m-l.cztv.com/channels/lantian/channel21/1080p.m3u8
 13	http://74.91.26.218:82/live/cctv13hd.m3u8
 13	https://event.pull.hebtv.com/jishi/cp1.m3u8
@@ -341,6 +342,7 @@
 14	http://204.12.221.218:8181/3m1080p/cctv14.m3u8
 14	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=cctv14hd
 14	http://ottrrs.hl.chinamobile.com/PLTV/88888888/224/3221225732/index.m3u8
+14	https://cctvtxyh5ca.liveplay.myqcloud.com/live/cctvchild_2/index.m3u8?contentid=2820180516001
 14	https://pi.0472.org/hls/cctv14.m3u8
 14	http://104.152.209.49:8181/720p/cctv14.m3u8
 14	http://112.27.235.94:8000/hls/15/index.m3u8
@@ -352,7 +354,6 @@
 14	http://223.110.242.134:6610/cntv/live1/HD-8000k-1080P-cctv14/1.m3u8
 14	http://mqiptv.com:8014/ch/custom67/mqlive.m3u8
 14	http://223.110.245.155/ott.js.chinamobile.com/PLTV/3/224/3221225813/index.m3u8
-14	http://39.134.176.156/hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221228809/index.m3u8
 14	http://39.134.24.166/dbiptv.sn.chinamobile.com/PLTV/88888890/224/3221226193/index.m3u8
 14	http://39.135.138.58:18890/PLTV/88888888/224/3221225639/index.m3u8
 14	http://[2409:8087:1e03:21::2]:6060/cms001/ch00000090990000001240/index.m3u8
@@ -363,8 +364,8 @@
 15	http://198.204.228.26/live/cctv15hd.m3u8
 15	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=cctv15hd
 15	http://204.12.221.218:8181/3m1080p/cctv15.m3u8
-15	http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-15-HQ/G_CCTV-15-HQ.m3u8
 15	https://pi.0472.org/hls/cctv15.m3u8
+15	https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-15-HQ/G_CCTV-15-HQ.m3u8
 15	http://107.150.60.122/live/cctv15hd.m3u8
 15	http://120.76.248.139/live/bfgd/4200000133.m3u8
 15	http://125.210.152.18:9090/live/ZYYY.m3u8
@@ -383,7 +384,7 @@
 15	http://ott.js.chinamobile.com/PLTV/3/224/3221227723/index.m3u8
 15	http://ott.mobaibox.com/PLTV/3/224/3221228622/index.m3u8
 15	http://ottrrs.hl.chinamobile.com/PLTV/88888888/224/3221225601/index.m3u8
-15	https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-15-HQ/G_CCTV-15-HQ.m3u8
+15	http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-15-HQ/G_CCTV-15-HQ.m3u8
 16	http://74.91.26.218:82/live/cctv16hd.m3u8
 16	https://pi.0472.org/hls/cctv16.m3u8
 16	http://107.150.60.122/live/cctv16hd.m3u8
@@ -397,7 +398,6 @@
 16	http://27.129.145.110:4433/hls/16/index.m3u8
 16	http://39.135.138.60:18890/TVOD/88888910/224/3221226230/index.m3u8
 16	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=cctv16hd
-16	http://gmxw.7766.org:808/hls/169/index.m3u8
 16	http://liveop.cctv.cn/hls/CCTV16HD/playlist.m3u8
 16	http://mqiptv.com:8014/ch/custom65/mqlive.m3u8
 16	http://ott.js.chinamobile.com/TVOD/3/224/3221228168/index.m3u8
@@ -413,6 +413,7 @@
 17	http://74.91.26.218:82/live/cctv17hd.m3u8
 17	https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-17-HQ/G_CCTV-17-HQ.m3u8
 17	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=cctv17hd
+17	https://cctvalih5ca.v.myalicdn.com/live/cctv17_2/index.m3u8?contentid=2820180516001
 17	https://cctvcnch5ca.v.wscdns.com/live/cctv17_2/10793.m3u8
 17	https://pi.0472.org/hls/cctv17.m3u8
 17	http://113.195.172.192:1808/hls/42/index.m3u8
@@ -449,7 +450,6 @@
 18	http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-5PLUS/G_CCTV-5PLUS.m3u8
 18	http://183.207.249.14/PLTV/3/224/3221225604/index.m3u8
 18	http://223.110.243.165/ott.js.chinamobile.com/PLTV/3/224/3221227631/index.m3u8
-18	http://39.134.176.167/hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221228822/index.m3u8
 18	http://39.135.138.58:18890/PLTV/88888888/224/3221225649/index.m3u8
 18	http://39.135.138.59:18890/PLTV/88888910/224/3221225649/index.m3u8
 18	http://ott.js.chinamobile.com/PLTV/3/224/3221227714/index.m3u8
@@ -481,7 +481,6 @@
 21	http://223.110.243.138/ott.js.chinamobile.com/PLTV/3/224/3221227208/index.m3u8
 21	http://223.110.245.159/ott.js.chinamobile.com/PLTV/3/224/3221227208/index.m3u8
 21	http://223.110.245.170/ott.js.chinamobile.com/PLTV/3/224/3221227208/index.m3u8
-21	http://39.134.176.166/hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221228831/index.m3u8
 21	http://39.135.138.58:18890/PLTV/88888888/224/3221225658/index.m3u8
 21	http://39.135.138.59:18890/PLTV/88888910/224/3221225659/index.m3u8
 21	http://[2409:8087:1e03:21::2]:6060/cms001/ch00000090990000001013/index.m3u8
@@ -489,6 +488,7 @@
 21	http://ott.js.chinamobile.com/PLTV/3/224/3221227732/index.m3u8
 21	http://ott.mobaibox.com/PLTV/3/224/3221227511/index.m3u8
 21	http://bp-resource-dfl.bestv.cn/148/3/video.m3u8
+21	http://107.150.60.122/live/dfws4k.m3u8
 22	https://pi.0472.org/hls/shxwzh.m3u8
 22	http://112.25.48.68/live/program/live/xwzhhd/4000000/mnf.m3u8
 22	http://140.207.241.2:8080/live/program/live/xwzhhd/4000000/mnf.m3u8
@@ -558,6 +558,7 @@
 28	http://[2409:8087:1e03:21::2]:6060/cms001/ch00000090990000001268/index.m3u8
 28	http://173.208.212.130:8181/720p/shjy.m3u8
 29	http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_XUANDONG/G_XUANDONG.m3u8
+29	http://223.110.245.139/PLTV/4/224/3221226388/index.m3u8
 29	http://ottrrs.hl.chinamobile.com/PLTV/88888888/224/3221225657/index.m3u8
 29	https://pi.0472.org/hls/hhxd.m3u8
 29	http://107.150.60.122/live/xdkthd.m3u8
@@ -570,7 +571,7 @@
 29	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=xdkthd
 29	http://itv.uat.news/TVOD/5000000011000031123/bestzb/index.m3u8
 29	http://183.207.249.9/PLTV/3/224/3221225694/index.m3u8
-29	http://39.134.176.166/hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221229065/index.m3u8
+29	http://223.110.245.163/ott.js.chinamobile.com/PLTV/3/224/3221226388/index.m3u8
 29	http://39.134.24.162/dbiptv.sn.chinamobile.com/PLTV/88888890/224/3221226213/index.m3u8
 29	http://39.135.138.58:18890/PLTV/88888888/224/3221225720/index.m3u8
 29	http://[2409:8087:1e03:21::2]:6060/cms001/ch00000090990000001232/index.m3u8
@@ -587,8 +588,8 @@
 31	http://[2409:8087:1e03:21::2]:6060/cms001/ch00000090990000001308/index.m3u8
 32	https://pi.0472.org/hls/dfgw.m3u8
 32	http://ocj2.kksmg.com/ocj2/ocj2.m3u8
-32	http://39.134.176.166/hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221229588/index.m3u8
 32	http://[2409:8087:1e03:21::2]:6060/cms001/ch00000090990000001039/index.m3u8
+32	http://39.134.176.166/hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221229588/index.m3u8
 32	http://[2409:8087:1e03:21::2]:6060/cms001/ch00000090990000001040/index.m3u8
 33	https://pi.0472.org/hls/dfcj.m3u8
 33	http://112.25.48.68/live/program/live/dfcj/1300000/mnf.m3u8
@@ -698,8 +699,8 @@
 49	http://112.25.48.68/live/program/live/scws/1300000/mnf.m3u8
 49	http://125.210.152.18:9090/live/SCWSHD_H265.m3u8
 49	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=scwshd
+49	http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_SICHUAN-HQ/G_SICHUAN-HQ.m3u8
 49	https://pi.0472.org/hls/scws.m3u8
-49	https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_SICHUAN-HQ/G_SICHUAN-HQ.m3u8
 49	http://117.169.120.140:8080/live/sichuanstv/.m3u8
 49	http://173.208.212.130:8181/720p/scws4k.m3u8
 49	http://180.97.247.27:8088/liveplay-kk.rtxapp.com/live/program/live/scws8m/8000000/mnf.m3u8
@@ -861,12 +862,12 @@
 62	http://192.151.150.154/live/gzwshd.m3u8
 62	http://mqiptv.com:8014/ch/custom53/mqlive.m3u8
 63	http://120.76.248.139/live/bfgd/4200000473.m3u8
-63	http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_HAINAN-HQ/G_HAINAN-HQ.m3u8
+63	https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_HAINAN-HQ/G_HAINAN-HQ.m3u8
+63	http://61.138.99.166:10080/hls/99/index.m3u8
 63	https://cdn.metvbox.stream/v2/live/hv5gxvmgu90u/b490f5a4578e0e98/708822.m3u8
 63	https://pi.0472.org/hls/hinws.m3u8
 63	http://180.97.247.27:8088/liveplay-kk.rtxapp.com/live/program/live/hainanwshd8m/8000000/mnf.m3u8
 63	http://204.12.221.218:8181/3m1080p/lyws.m3u8
-63	http://61.138.99.166:10080/hls/99/index.m3u8
 63	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=hinwshd
 63	http://cssbyd.imwork.net:8082/hls/31/index.m3u8
 63	http://mqiptv.com:8014/ch/custom43/mqlive.m3u8
@@ -962,9 +963,9 @@
 71	http://107.150.60.122/live/xzws.m3u8
 71	http://117.169.120.140:8080/live/xizangstv/.m3u8
 71	http://192.151.150.154/live/xzws.m3u8
+71	http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_XIZANG/G_XIZANG.m3u8
 71	http://183.207.249.16/PLTV/3/224/3221225523/index.m3u8
 71	https://pi.0472.org/hls/xzws.m3u8
 71	http://120.76.248.139/live/bfgd/4200000121.m3u8
 71	http://183.11.239.36:808/hls/64/index.m3u8
 71	http://198.204.228.26/live/xzws.m3u8
-71	http://mqiptv.com:8014/ch/custom33/mqlive.m3u8
