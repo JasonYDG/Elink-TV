@@ -1,0 +1,158 @@
+"""Build a small TV directory from a fixed list of text playlists. No stream or media requests."""
+import argparse, concurrent.futures, datetime, ipaddress, json, re, urllib.parse, urllib.request
+from collections import defaultdict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PROVIDERS = json.loads((HERE/'providers.json').read_text('utf-8'))
+SH = '东方卫视 新闻综合 都市频道 第一财经 五星体育 东方影视 纪实人文 上海教育 哈哈炫动 上海外语 七彩戏剧 东方购物 东方财经'.split()
+SAT = '江苏 浙江 北京 湖南 安徽 山东 广东 深圳 四川 重庆 天津 湖北 河南 江西 东南 辽宁 黑龙江 吉林 河北 广西 云南 贵州 海南 山西 陕西 内蒙古 新疆 宁夏 甘肃 青海 西藏'.split()
+NAMES = {n+'卫视':i+41 for i,n in enumerate(SAT)}
+NAMES.update({n:i+21 for i,n in enumerate(SH)})
+NAMES.update({'上海'+n:i+21 for i,n in enumerate(SH)})
+NAMES.update({'上海卫视':21,'上海新闻':22,'上海都市':23,'上海电视剧':26,'上海纪实':27,
+              '上海教育电视台':28,'上海ICS':30,'上海ICS外语':30,'ICS外语':30,'炫动卡通':29,'福建东南卫视':55})
+IDS = list(range(1,34))+list(range(41,72))
+def channel(s,group,url):
+    t=re.sub(r'[\s_·－-]+','',s.upper().replace('＋','+'))
+    if re.search('4K|8K|2160P|HEVC|HDR|广播|轮播|回看|解说|购物精选',t): return
+    tv = re.match(r'^(?:CCTV|央视|中央)0?(1[0-7]|[1-9])(?![0-9])(.*)$',t)
+    if tv:
+        i,tail=int(tv[1]),tv[2]
+        if i==4 and 'cctvamerica_' in url.lower():return 20
+        if i==4 and 'cctveurope_' in url.lower():return 19
+        if i==4 and re.search(r'欧洲|EUROPE',tail):return 19
+        if i==4 and re.search(r'美洲|AMERICA',tail):return 20
+        if i==5 and re.search(r'^(\+|P|加)|赛事',tail):return 18
+        if i==5 and re.search(r'cctv-?5(?:p|\+)',url,re.I):return
+        if i!=4 and re.search('欧洲|美洲',tail):return
+        return i
+    t=t.replace('SITV','').split('「')[0]
+    t=re.sub(r'(?:576|720|1080)P?$','',t)
+    if t=='上海教育台':return 28
+    if 'yunxya.com' in url:return
+    t=re.split(r'[\(\[（【]',t)[0]
+    t=re.sub(r'(?:高清|蓝光|HD|超清|标清|SD|FHD|[0-9]+FPS)+$','',t)
+    if t in ('新闻综合','都市','都市频道','新闻综合频道'):
+        if '上海' in group or re.search('shxwhd|shylhd|/xwzhhd',url): return 22 if t.startswith('新闻') else 23
+        return
+    return NAMES.get(t) or NAMES.get(re.sub(r'频道$','',t))
+def clean(u):
+    if len(u)>420 or not re.fullmatch(r'https?://[a-zA-Z0-9.:\[\]-]+/[\w./~+-]+\.m3u8(?:\?(?:id=[a-z0-9_-]{1,34}|contentid=[0-9]{5,24}))?',u,re.I|re.ASCII):return False
+    if re.search(r'/(?:vod|radio|audio|rtp|udp|tsfile|newlive|play|so/tool)/|\.kwimgs|\.cnr\.cn|\.xmcdn|\.huya|\.php|/zqpd|/163189|/cctv[48]k|[a-z0-9]{48,}',u,re.I):return False
+    try:
+        r=urllib.parse.urlsplit(u)
+        if r.port is not None and (r.port<80 or r.port in (110,143,445,3389)):return False
+        h=r.hostname
+        if h.endswith(('.local','.localhost','.lan','.internal','.home','.invalid')):return False
+        if ':' in h:
+            ip=ipaddress.ip_address(h)
+            return ip.version==6 and ip.is_global and ip in ipaddress.ip_network('2000::/3')
+        if re.fullmatch('[0-9.]+',h):
+            addr=ipaddress.ip_address(h)
+            return addr.is_global and not addr.is_multicast
+        return bool(re.fullmatch(r'(?:[a-z0-9-]+\.)+[a-z]{2,24}',h))
+    except (ValueError,TypeError,AttributeError):return False
+def parse(text):
+    title,group,default='','',''
+    result=set()
+    for raw in text.splitlines():
+        line=raw.strip().lstrip('\ufeff')
+        if not line or len(line)>4096:continue
+        if line.startswith('#EXTINF:'):
+            title=line.rpartition(',')[2].strip()
+            group='上海' if re.search(r'group-title="[^"]*上海',line) else ''
+            continue
+        if line.startswith('#'):
+            if line.startswith(('#DISABLED','#EXT-X-')):title=''
+            continue
+        if not title:
+            title,sep,line=line.partition(',')
+            group=default
+            if not sep or line.startswith('#genre#'):
+                if sep:default=title
+                title=''
+                continue
+        for u in line.split('#')[:8]:
+            u=u.split('$')[0].strip()
+            if not clean(u):continue
+            n=channel(title,group,u)
+            if n in IDS: result.add((n,u))
+        title=''
+    return sorted(result)
+def read_source(i,folder):
+    repo,ref,path=PROVIDERS[i]
+    try:
+        if folder:raw=(folder/(str(i)+'.m3u')).read_bytes()
+        else:
+            url=f'https://raw.githubusercontent.com/{repo}/{ref}/{path}'
+            req=urllib.request.Request(url,headers={'User-Agent':'TVDirectory/1.1','Accept-Encoding':'identity'})
+            with urllib.request.urlopen(req,timeout=14) as resp:
+                raw=resp.read(3500001)
+        if len(raw)>3500000:return []
+        return parse(raw.decode('utf-8-sig','replace'))
+    except Exception as e:
+        print('Unavailable',repo,type(e).__name__)
+        return []
+def load_old(file):
+    if not file.is_file():return []
+    out=[]
+    for row in file.read_text('utf-8').splitlines():
+        key,_,u=row.partition('\t')
+        if key.isdigit() and int(key) in IDS and clean(u):out.append((int(key),u))
+    return out
+def merge(sources,old):
+    votes=defaultdict(set)
+    seen=defaultdict(set)
+    for idx,items in enumerate(sources):
+        for n,u in items:
+            seen[u].add(n)
+            votes[(n,u)].add(PROVIDERS[idx][0].split('/')[0])
+    by=defaultdict(list)
+    for (n,u),owners in votes.items():
+        if len(seen[u])!=1:continue
+        host=urllib.parse.urlsplit(u).hostname
+        trusted=any(host.endswith('.'+d) for d in ('bestv.cn','cztv.com','hebtv.com','voc.com.cn','smg.cn','cctv.com','yicai.com','setv.sh.cn'))
+        score=len(owners)*3+int(u.startswith('https:'))+int(trusted)*8-int('[' in u)*2-int('/PLTV/' in u)*2
+        by[n].append((-score,u))
+    fallback=defaultdict(list)
+    for n,u in old:
+        if 'yunxya.com' not in u and not (n==19 and 'cctvamerica' in u or n==20 and 'cctveurope' in u) and len(seen.get(u,[]))<=1 and (not seen.get(u) or n in seen[u]):fallback[n].append(u)
+    rows=[]
+    for n in IDS:
+        hosts=set()
+        primary,other=[],[]
+        urls=list(dict.fromkeys([u for _,u in sorted(by[n])]+fallback[n][:max(0,10-len(by[n]))]))
+        for u in urls:
+            host=urllib.parse.urlsplit(u).hostname
+            if host in hosts:other.append(u)
+            else:primary.append(u);hosts.add(host)
+        for u in (primary+other)[:(26 if n<=33 else 12)]:rows.append((n,u))
+    return rows
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument('--samples',type=Path)
+    ap.add_argument('--previous',type=Path)
+    ap.add_argument('--out',type=Path,default=HERE)
+    args=ap.parse_args()
+    args.out.mkdir(parents=True,exist_ok=True)
+    target=args.out/'channels.tsv'
+    previous=load_old(args.previous or target)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        results=list(pool.map(lambda i:read_source(i,args.samples),range(len(PROVIDERS))))
+    available=sum(bool(r) for r in results)
+    output=merge(results,previous)
+    fresh=len(set(n for r in results for n,u in r))
+    counts={n:sum(k==n for k,u in output) for n in IDS}
+    print('Parsed', [len(r) for r in results])
+    print('Channels',counts,'Routes',len(output),'Feeds',available)
+    if available<6 or fresh<42 or len(output)<max(240,len(previous)*0.65) or not all(counts.values()):
+        raise SystemExit('Incomplete refresh. Keeping last good directory.')
+    payload=''.join(f'{n}\t{u}\n' for n,u in output)
+    status={'schema':1,'updated_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+        'inputs':len(PROVIDERS),'parsed':available,'channels':len(counts),'candidates':len(output),'per_channel':counts}
+    if target.exists() and target.read_text('utf-8')==payload and (args.out/'status.json').exists():
+        print('No channel changes.');return
+    target.write_bytes(payload.encode('utf-8'))
+    (args.out/'status.json').write_bytes((json.dumps(status,indent=2)+'\n').encode('utf-8'))
+if __name__=='__main__':main()
