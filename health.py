@@ -3,7 +3,7 @@ import concurrent.futures, datetime, http.client, ipaddress, json, re, socket, s
 import os, random, shutil, subprocess, threading, urllib.parse as url
 from collections import Counter,defaultdict
 from pathlib import Path
-from refresh import HERE,IDS,load_old,clean
+from refresh import HERE,IDS,load_old,SH,SAT
 
 CTX=ssl.create_default_context()
 PORTS={80,81,82,443,808,898,1808,4430,4433,6060,6610,8000,8009,8014,8080,8081,8082,
@@ -75,6 +75,32 @@ def measure(link,decode=False):
         return bool(re.search(rb'^0,\s+',proc.stdout,re.M))
     return int((now-t)*1000)+1,int(8*len(body)/max(0.001,now-t)/1000)
 
+def report(data, pairs):
+    zone=datetime.timezone(datetime.timedelta(hours=8))
+    when=datetime.datetime.fromisoformat(data['checked_utc']).astimezone(zone)
+    responses={int(n):count for n,count in data['per_channel_samples'].items()}
+    good=set(data['decoded_channels'])
+    counts=Counter(n for n,_ in pairs)
+    names={n:f"CCTV-{n}" for n in range(1,18)}
+    names.update({4:'CCTV-4 亚洲',18:'CCTV-5+ 体育赛事',19:'CCTV-4 欧洲',20:'CCTV-4 美洲'})
+    names.update({n+21:title for n,title in enumerate(SH)})
+    names.update({n+41:title+'卫视' for n,title in enumerate(SAT)})
+    lines=['# ELINK 电视 · 逐台检测','',f"北京时间 {when:%Y-%m-%d %H:%M}　·　每 4 小时自动检查",'',
+        f"在 {len(pairs)} 条候选线路中，{data['sampled_routes']} 条返回了媒体分片。"
+        f"共检查 {len(IDS)} 个频道，{len(responses)} 个收到分片，{len(good)} 个解出了画面。",'']
+    if not data.get('decoder_available',True):
+        lines+=['本轮解码器不可用，已保留分片检测结果。','']
+    lines+=['云端每台最多抽测三条有响应的线路。抽测一帧只能说明当时收到可解码的视频，节目内容和持续播放情况以设备为准。国内专网或 IPv6 线路可能只在本地可用，设备会重新测速。','']
+    for title,group in [('央视',[1,2,3,4,5,18,*range(6,18),19,20]),('上海',range(21,34)),('卫视',range(41,72))]:
+        lines+=[f'## {title}　·　{len(good.intersection(group))}/{len(group)} 已解出画面','',
+                '| 台号 | 频道 | 收到分片 / 候选线路 | 本轮结果 |','| ---: | --- | ---: | --- |']
+        for n in group:
+            count=responses.get(n,0)
+            state='已解出画面' if n in good else '仅收到分片' if count else '本轮未确认'
+            lines.append(f'| {n} | {names[n]} | {count} / {counts[n]} | {state} |')
+        lines.append('')
+    return '\n'.join(lines)
+
 def main():
     pairs=load_old(HERE/'channels.tsv')
     if len(pairs)<200 or len(pairs)>1600:raise SystemExit('Catalog outside expected size')
@@ -102,7 +128,8 @@ def main():
                 with locks[url.urlsplit(u).hostname]:
                     if measure(u,True):frames.add(u);break
             except Exception:pass
-    if shutil.which('ffmpeg'):
+    decoder=bool(shutil.which('ffmpeg'))
+    if decoder:
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(verify,IDS))
     rows=[];video=[];ok=Counter()
     for n,u in pairs:
@@ -112,8 +139,9 @@ def main():
         rows.append(f'{n}\t{u}\t{ms}\t{kbps}\t{0 if ms else 1+prior.get(u,0)}\t{int(u in frames)}\n')
     when=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
     summary={'checked_utc':when,'candidates':len(pairs),'sampled_routes':len(results),'sampled_channels':len(ok),
-      'decoded_channels':sorted(set(video)),'per_channel_samples':dict(ok),'unconfirmed_channels':[n for n in IDS if not ok[n]]}
+      'decoder_available':decoder,'decoded_channels':sorted(set(video)),'per_channel_samples':dict(ok),'unconfirmed_channels':[n for n in IDS if not ok[n]]}
     print(json.dumps(summary))
+    (HERE/'REPORT.md').write_bytes(report(summary,pairs).encode('utf-8'))
     path.write_bytes(''.join(rows).encode('utf-8'))
     (HERE/'health.json').write_bytes((json.dumps(summary,indent=2)+'\n').encode('utf-8'))
     if os.environ.get('GITHUB_STEP_SUMMARY'):

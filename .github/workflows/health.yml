@@ -10,7 +10,7 @@ permissions:
   contents: write
 concurrency:
   group: tv-directory
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -24,7 +24,9 @@ jobs:
       - name: Prepare video decoder
         run: |
           if ! command -v ffmpeg >/dev/null; then
-            sudo apt-get -qq update && sudo apt-get -qq install -y --no-install-recommends ffmpeg || echo "Decoder unavailable, sample media only."
+            opts=(-o Acquire::Retries=1 -o Acquire::http::Timeout=12 -o Acquire::https::Timeout=12)
+            sudo timeout -k 5 55 apt-get "${opts[@]}" -qq update || echo "Try cached package lists."
+            sudo timeout -k 5 110 apt-get "${opts[@]}" -qq install -y --no-install-recommends ffmpeg || echo "Decoder unavailable, sample media only."
           fi
       - name: Check HLS media and decode sample frames
         run: python3 health.py
@@ -34,7 +36,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add channels.tsv status.json health.tsv health.json
+          git add channels.tsv status.json health.tsv health.json REPORT.md
           if ! git diff --staged --quiet; then
             git commit -m "Update TV listings and media health"
             git -c credential.helper='!gh auth git-credential' push origin HEAD:main
