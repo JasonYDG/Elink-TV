@@ -105,6 +105,7 @@ def parse(text,local=False,strict=False):
                 continue
         for u in line.split('#')[:8]:
             u=u.split('$')[0].strip()
+            if u.endswith('.m3u8?'):u=u[:-1]
             if not clean(u):continue
             u=canonical(u)
             n=channel(title,'' if strict else group,u)
@@ -112,24 +113,116 @@ def parse(text,local=False,strict=False):
             if n in IDS: result.add((n,u))
         title=''
     return sorted(result)
+class DirectOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):
+        return None
+
+def public_text(url,limit):
+    # Feed and API hosts are fixed by this module. Never use login cookies, PATs or redirects.
+    req=urllib.request.Request(url,headers={'User-Agent':'ELINK-TV-directory/2','Accept-Encoding':'identity'})
+    with urllib.request.build_opener(DirectOnly).open(req,timeout=10) as resp:
+        if resp.geturl()!=url:raise ValueError('redirect')
+        data=resp.read(limit+1)
+    if len(data)>limit:raise ValueError('size')
+    return data
+
+def playlist(spec,folder=None,i=0):
+    repo,ref,path,*scope=spec
+    if folder:raw=(folder/(str(i)+'.m3u')).read_bytes()
+    else:
+        path=urllib.parse.quote(path,safe='/')
+        raw=public_text(f'https://raw.githubusercontent.com/{repo}/{ref}/{path}',3500000)
+    if len(raw)>3500000:return []
+    try:text=raw.decode('utf-8-sig')
+    except UnicodeDecodeError:text=raw.decode('gb18030','replace')
+    rows=parse(text,scope==['sh-local'],scope==['sh'])
+    return [(n,u) for n,u in rows if 21<=n<=33] if scope else rows
+
 def read_source(i,folder):
-    repo,ref,path,*scope=PROVIDERS[i]
-    try:
-        if folder:raw=(folder/(str(i)+'.m3u')).read_bytes()
-        else:
-            path=urllib.parse.quote(path,safe='/')
-            url=f'https://raw.githubusercontent.com/{repo}/{ref}/{path}'
-            req=urllib.request.Request(url,headers={'User-Agent':'TVDirectory/1.1','Accept-Encoding':'identity'})
-            with urllib.request.urlopen(req,timeout=14) as resp:
-                raw=resp.read(3500001)
-        if len(raw)>3500000:return []
-        rows=parse(raw.decode('utf-8-sig','replace'),scope==['sh-local'],scope==['sh'])
-        if scope:
-            return [(n,u) for n,u in rows if 21<=n<=33]
-        return rows
-    except Exception as e:
-        print('Unavailable',repo,type(e).__name__)
+    try:return playlist(PROVIDERS[i],folder,i)
+    except Exception:
+        # A scheduled pythonw process has no standard output.
         return []
+
+# Search only public project metadata. A new project never contributes executable files,
+# custom request headers, credentials or untested fallback entries to the TV catalog.
+def valid_repo(name,ref):
+    return (isinstance(name,str) and isinstance(ref,str)
+            and re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}',name)
+            and re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}',ref))
+
+def valid_file(path):
+    return (isinstance(path,str) and len(path)<=165
+            and re.fullmatch(r'[\w+ /().-]+\.(?:m3u8?|txt)',path,re.I)
+            and not any(not p or p in ('.','..') for p in path.split('/'))
+            and not re.search('组播|酒店|扫描|密码|订阅接口|模板|广播|白名单|黑名单|回看|logo|alias|config|demo|test|password|secret|proxy|rtp|udpxy|fofa|multicast|example|README|backup|history|snapshot',path,re.I))
+
+def community_specs(data):
+    if type(data)!=list:return []
+    curated={tuple(p[:3]) for p in PROVIDERS}
+    output=[];used=defaultdict(int)
+    for spec in data[:80]:
+        if type(spec)!=list or len(spec)!=3:continue
+        repo,ref,path=spec
+        if not valid_repo(repo,ref) or not valid_file(path):continue
+        owner=repo.split('/')[0].lower()
+        if used[owner]>=2 or tuple(spec) in curated or spec in output:continue
+        output.append(spec);used[owner]+=1
+        if len(output)>=24:break
+    return output
+
+def discover(turn,prior=()):
+    # Rotate terms every two hours. One anonymous search and at most six public file trees.
+    words=('IPTV 上海','直播源 上海','IPTV 地方台','直播源 自动更新','IPTV 中文','上海电视 直播')
+    params=urllib.parse.urlencode(dict(q=words[turn%len(words)]+' in:name,description,readme stars:>=2 fork:false archived:false',
+                                      sort='updated',order='desc',per_page=30))
+    try:repos=json.loads(public_text('https://api.github.com/search/repositories?'+params,500000)).get('items',[])
+    except Exception:repos=[]
+    choices=[]
+    for r in repos[:30] if type(repos)==list else []:
+        if type(r)!=dict or r.get('private',True) or r.get('archived') or r.get('fork'):continue
+        name,ref=r.get('full_name'),r.get('default_branch')
+        if valid_repo(name,ref) and (name,ref) not in choices:choices.append((name,ref))
+    def listed(repo):
+        name,ref=repo
+        try:
+            raw=public_text(f'https://api.github.com/repos/{name}/git/trees/{ref}?recursive=1',1100000)
+            tree=json.loads(raw)['tree']
+            paths=[f['path'] for f in tree[:5000] if f.get('type')=='blob' and 200<=f.get('size',0)<=2000000 and valid_file(f.get('path'))]
+            def order(p):
+                return (not re.search('上海|shanghai|shcmcc',p,re.I),not re.search('直播|iptv|result|live|output|地方',p,re.I),
+                        not p.endswith(('.m3u','.m3u8')),len(p),p)
+            return [[name,ref,p] for p in sorted(paths,key=order)[:2] if re.search('上海|shanghai|shcmcc|直播|iptv|result|live|地方|output|\.m3u',p,re.I)]
+        except Exception:return []
+    offset=(turn//len(words))*6%max(1,len(choices))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        added=[spec for group in pool.map(listed,(choices[offset:]+choices[:offset])[:6]) for spec in group]
+    return community_specs(added+list(prior)[:24])
+
+def community_routes(specs,base,turn,workers=4):
+    # Two unrelated owners must agree on the exact channel and URL.
+    # Only double-decoded results can subsequently leave this staging pool.
+    names=community_specs(specs)
+    if not names:return []
+    def read(spec):
+        try:return playlist(spec+['sh'])[:3000]
+        except Exception:return []
+    owners=defaultdict(set);known={u for n,u in base};channels=defaultdict(set)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        for spec,items in zip(names,pool.map(read,names)):
+            for n,u in items:
+                if u in known or n not in range(21,34):continue
+                owners[n,u].add(spec[0].split('/')[0].lower());channels[u].add(n)
+    groups=defaultdict(list)
+    for (n,u),sources in owners.items():
+        if len(channels[u])!=1 or len(sources)<2:continue
+        groups[n].append((-len(sources),u))
+    result=[]
+    for n in (22,23,24,21,*range(25,34)):
+        opts=[u for _,u in sorted(groups[n])]
+        result.extend((n,u) for u in diversified(opts,10 if n in (22,23,24) else 3,turn))
+    return result
+
 def load_old(file):
     if not file.is_file():return []
     out=[]
@@ -143,7 +236,7 @@ def recent_shanghai(path):
     keep=set()
     for row in path.read_text('utf8').splitlines():
         f=row.split('\t')
-        if len(f)==6 and f[0].isdigit() and 21<=int(f[0])<=33 and f[2].isdigit() and int(f[2])>0:
+        if len(f)==6 and f[0].isdigit() and 21<=int(f[0])<=33 and f[2].isdigit() and (int(f[2])>0 or f[5]=='1'):
             keep.add((int(f[0]),f[1]))
     return keep
 def family(u):
@@ -217,7 +310,7 @@ def main():
     print('Parsed', [len(r) for r in results])
     print('Channels',counts,'Routes',len(output),'Feeds',available)
     if available<6 or fresh<42 or len(output)<max(240,len(previous)*0.65) or not all(counts.values()):
-        if not args.previous and not args.samples and 240<=len(previous)<=1600 and set(n for n,u in previous)==set(IDS):
+        if not args.previous and not args.samples and 240<=len(previous)<=1900 and set(n for n,u in previous)==set(IDS):
             print('::warning::Incomplete source refresh. Checking the last complete directory instead.')
             return
         raise SystemExit('Incomplete refresh. No complete directory to check.')
@@ -227,6 +320,10 @@ def main():
         'repositories':len({p[0] for p in PROVIDERS}),
         'parsed_repositories':len({p[0] for p,items in zip(PROVIDERS,results) if items}),
         'shanghai_unique':len({(n,u) for items in results for n,u in items if 21<=n<=33})}
+    if not args.samples:
+        try:prior=json.loads((args.out/'status.json').read_text('utf-8')).get('community',[])
+        except (OSError,ValueError,AttributeError):prior=[]
+        status['community']=discover(int(time.time()//7200),community_specs(prior))
     target.write_bytes(payload.encode('utf-8'))
     (args.out/'status.json').write_bytes((json.dumps(status,indent=2)+'\n').encode('utf-8'))
 if __name__=='__main__':main()

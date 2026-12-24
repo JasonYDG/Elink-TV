@@ -3,7 +3,7 @@ import concurrent.futures, datetime, http.client, ipaddress, json, re, socket, s
 import os, random, shutil, subprocess, threading, hashlib, urllib.parse as url
 from collections import Counter,defaultdict
 from pathlib import Path
-from refresh import HERE,IDS,load_old,SH,SAT,diversified,blocked
+from refresh import HERE,IDS,load_old,SH,SAT,diversified,blocked,community_routes
 import urllib.request
 
 CTX=ssl.create_default_context()
@@ -26,6 +26,22 @@ class ProbeError(ValueError):
 
 class UnsafeStream(ProbeError):
     def __init__(self):super().__init__('非节目线路已隔离')
+
+class MissingAudio(UnsafeStream):
+    """Both independent samples for channel 25 lacked usable audio."""
+
+def audio_level(body):
+    # Measure the already downloaded TS sample. No device audio, playback or disk output.
+    try:
+        p=subprocess.run(['ffmpeg','-nostdin','-v','info','-protocol_whitelist','pipe','-threads','1',
+                '-f','mpegts','-i','pipe:0','-map','0:a:0','-vn','-t','1.2','-af','volumedetect',
+                '-f','null','-'],input=body,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,timeout=6,
+                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        peaks=re.findall(rb'max_volume:\s*(-?[\d.]+) dB',p.stderr)
+        samples=re.findall(rb'n_samples:\s*(\d+)',p.stderr)
+        if p.returncode or not peaks or not samples or int(samples[-1])<4096:return None
+        return float(peaks[-1])>-72
+    except (ValueError,OSError,subprocess.TimeoutExpired):return None
 
 def reason(exc):
     if isinstance(exc,ProbeError):return str(exc)
@@ -98,7 +114,8 @@ def measure(link,decode=False,evidence=None):
         link=min(variant)[1]
     if not chunks:raise ProbeError('无兼容分片')
     index=max(0,len(chunks)-2)
-    resolved,body=fetch(chunks[index],851968 if decode else 49152,end,True)
+    sport=decode and evidence is not None and evidence.get('channel')==25
+    resolved,body=fetch(chunks[index],(1458176 if sport else 851968) if decode else 49152,end,True)
     if blocked(resolved):raise UnsafeStream()
     now=time.monotonic()
     if len(body)<1504:raise ProbeError('分片过短')
@@ -108,10 +125,11 @@ def measure(link,decode=False,evidence=None):
         if not ts:return False
         proc=subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-protocol_whitelist','pipe',
             '-threads','1','-f','mpegts','-i','pipe:0','-an','-frames:v','1','-f','framemd5','pipe:1'],
-            input=body,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=6)
+            input=body,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=6,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         frame=re.search(rb'^0,\s+.*?,\s*([0-9a-fA-F]{32})\s*$',proc.stdout,re.M)
         if frame and evidence is not None:
             seq=re.search(r'(?m)^#EXT-X-MEDIA-SEQUENCE:\s*(\d{1,15})\s*$',s)
+            if sport:evidence['sound']=audio_level(body)
             evidence.update(sequence=int(seq[1])+index if seq else None,
                             segment=url.urlsplit(chunks[index]).path,frame=frame[1],
                             endpoint=url.urlsplit(resolved).hostname,elapsed=max(1,int((now-t)*1000)))
@@ -120,7 +138,7 @@ def measure(link,decode=False,evidence=None):
 
 def follow_up(u,first):
     """Require a second decoded frame and a new media segment. Query strings may rotate on their own."""
-    later={}
+    later={'channel':first.get('channel')}
     try:
         if not measure(u,True,later):return '第二次未解出画面'
     except UnsafeStream:raise
@@ -129,6 +147,8 @@ def follow_up(u,first):
     a,b=first.get('sequence'),later.get('sequence')
     advanced=b>a if a is not None and b is not None else first.get('segment')!=later.get('segment')
     if not advanced:return '两次解码成功，未确认分片推进'
+    if first.get('channel')==25 and 'sound' in first:
+        if True not in (first.get('sound'),later.get('sound')):raise MissingAudio()
     if first.get('frame')==later.get('frame'):return '分片推进，抽样画面相同'
     return MOVING
 
@@ -167,7 +187,10 @@ def report(data, pairs):
         lines += [f"从 {src['repositories']} 个 GitHub 项目读取 {src['inputs']} 份列表，"
                   f"{src['parsed_repositories']} 个项目的 {src['parsed']} 份列表提供了候选线路。"
                   f"本轮向客户端下发 {data['candidates']} 条。",'']
-    lines+=['上海先检测候选线路，再从每台最多 6 条线路解码两次。客户端每台最多接收 36 条。国内专网或 IPv6 线路可能只在本地可用，设备会重新测速。','']
+    if data.get('discovery'):
+        d=data['discovery']
+        lines+=[f"补充搜索跟踪 {d['lists']} 份社区列表，交叉核对后新增 {d['trial']} 条候选，{d['moving']} 条通过画面复测。",'']
+    lines+=['新闻综合、都市频道、第一财经、五星体育每台最多复测 10 条常规线路，其他上海台最多 6 条。五星体育同时检测音频。新发现的社区线路另留 3 个复测名额。每台最多下发 36 条。','']
     stats=data.get('local_feedback',{})
     lines+=[f"本轮采用 {stats.get('routes',0)} 条本地匿名检测结果，{stats.get('moving',0)} 条通过两次画面复测。已隔离 {data.get('excluded',0)} 条异常线路。央视 2、3、4 也会复测画面。",'']
     if data.get('focus'):
@@ -199,12 +222,14 @@ def observations(raw,pairs,now):
     if len(raw)>90000:return {}
     try:
         d=json.loads(raw)
-        if type(d)!=dict or d.get('schema')!=1 or type(d.get('hour'))!=int:return {}
+        if type(d)!=dict or type(d.get('schema'))!=int or d.get('schema') not in (1,2) or type(d.get('hour'))!=int:return {}
         if not 0<=int(now//3600)-d['hour']<6:return {}
         rows=d.get('routes')
         if type(rows)!=dict or len(rows)>1900:return {}
-        allowed={route_key(n,u) for n,u in pairs}
-        return {k:v for k,v in rows.items() if k in allowed and type(v)==int and -1<=v<=3}
+        allowed={route_key(n,u):n for n,u in pairs}
+        # Older home monitors checked only video. Never label those as audio-confirmed on 25.
+        return {k:(min(v,1) if d['schema']==1 and allowed[k]==25 else v) for k,v in rows.items()
+                if k in allowed and type(v)==int and -1<=v<=3}
     except (ValueError,RecursionError):return {}
 
 def read_local(pairs):
@@ -220,7 +245,7 @@ def mismatched(n,path):
     c=re.search(r'/(?:g_)?cctv[-_]?0?(\d{1,2})(?!\d)',path)
     if c and n in RECHECK:return int(c[1])!=n
     if n in RECHECK:
-        for i,key in ((22,'shxw|xwzh'),(23,'shyl|ylpd|shdspd'),(24,'dycj')):
+        for i,key in ((22,'shxw|xwzh'),(23,'shyl|ylpd|shdspd'),(24,'dycj'),(25,'wxty|shsports|shwxty|五星体育')):
             if re.search(r'/(?:'+key+r')(?:hd|md|sd|8m)?[/_.-]',path):return i!=n
     return False
 
@@ -269,6 +294,13 @@ def main():
     pairs=load_old(HERE/'channels.tsv')
     if len(pairs)<200 or len(pairs)>1900:raise SystemExit('Catalog outside expected size')
     path=HERE/'health.tsv'
+    status_path=HERE/'status.json'
+    try:status=json.loads(status_path.read_text('utf8'))
+    except (OSError,ValueError):status={}
+    turn=int(time.time()//7200)
+    trial=community_routes(status.get('community',[]),pairs,turn)[:1900-len(pairs)]
+    trial_urls={u for n,u in trial}
+    pairs+=trial
     prior={}
     if path.exists():
         for row in path.read_text('utf-8').splitlines():
@@ -302,7 +334,12 @@ def main():
             host=url.urlsplit(u).hostname
             (extra if host in hosts else primary).append(u)
             hosts.add(host)
-        for u in (primary+extra)[:6 if n in RECHECK else 3]:
+        ordered=primary+extra
+        regular=[u for u in ordered if u not in trial_urls]
+        new=[u for u in ordered if u in trial_urls]
+        # A fast relay must not crowd out unseen alternatives from the verification budget.
+        cap=10 if n in (22,23,24,25) else 6 if n in RECHECK else 3
+        for u in regular[:cap]+new[:3]:
             try:
                 with locks[url.urlsplit(u).hostname]:
                     first={'channel':n}
@@ -322,6 +359,8 @@ def main():
         _,u=pair
         with locks[url.urlsplit(u).hostname]:
             try:return pair,follow_up(u,proofs[pair][0])
+            except MissingAudio:
+                rejected.add(u);return pair,'两次未检出有效音频'
             except UnsafeStream:
                 rejected.add(u);return pair,'非节目线路已隔离'
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
@@ -331,9 +370,10 @@ def main():
     for u in rejected:
         results.pop(u,None);frames.discard(u)
     for pair in checks:
-        if pair[1] in rejected:checks[pair]='非节目线路已隔离'
+        if pair[1] in rejected and checks[pair]!='两次未检出有效音频':checks[pair]='非节目线路已隔离'
     moving={u for (n,u),result in checks.items() if result==MOVING}
-    window={route_key(n,u):roll(old.get(route_key(n,u)),u in moving)
+    confirmed=moving|{u for n,u in pairs if local.get(route_key(n,u),0)>=2 and u not in rejected}
+    window={route_key(n,u):roll(old.get(route_key(n,u)),u in confirmed)
             for n,u in pairs if n in FOCUS}
     focus={}
     for n in FOCUS:
@@ -348,7 +388,7 @@ def main():
         focus[str(n)]={'result':result,'moving':findings.count(MOVING),'local_moving':local_ok,'rechecked':len(findings),'failures':dict(sorted(counts.items()))}
     rows=[];video=[];ok=Counter()
     for n,u in pairs:
-        if u in rejected:continue
+        if u in rejected or (u in trial_urls and u not in confirmed):continue
         ms,kbps=results.get(u,(0,0))
         if ms:ok[n]+=1
         if u in frames:video.append(n)
@@ -362,17 +402,20 @@ def main():
     if not results or len(sent)<200 or {int(l.partition('\t')[0]) for l in sent}!=set(IDS):raise SystemExit('Incomplete healthy catalog')
     counts=Counter(int(line.partition('\t')[0]) for line in sent)
     for n in FOCUS:focus[str(n)]['sent']=counts[n]
-    status_path=HERE/'status.json'
-    try:status=json.loads(status_path.read_text('utf8'))
-    except (OSError,ValueError):status={}
     when=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
     summary={'focus':focus,'checked_utc':when,'candidates':len(sent),'checked_routes':len(pairs),'sampled_routes':len(results),'sampled_channels':len(ok),
       'decoder_available':decoder,'decoded_channels':sorted(set(video)),'per_channel_samples':dict(ok),'unconfirmed_channels':[n for n in IDS if not ok[n]]}
     summary['local_feedback']={'routes':len(local),'moving':sum(v>=2 for v in local.values())}
     summary['excluded']=len(rejected)
+    summary['discovery']={'lists':len(status.get('community',[])),'trial':len(trial),'moving':len(trial_urls & confirmed)}
     if 'parsed_repositories' in status:
         summary['feeds']={k:status[k] for k in ('repositories','inputs','parsed','parsed_repositories')}
     if status:
+        # Keep unsent, filtered Shanghai candidates for home-network testing. The TV
+        # continues to consume only the short channels.tsv and health.tsv lists.
+        published={row.split('\t')[1] for row in sent}
+        status['reserves']=[[n,u] for n,u in pairs if n in FOCUS and u not in published
+                            and u not in rejected and u not in trial_urls][:900]
         status.update(candidates=len(sent),per_channel=dict(counts),checked_routes=len(pairs),
                       checked_per_channel=dict(Counter(n for n,u in pairs)))
         status_path.write_bytes((json.dumps(status,indent=2)+'\n').encode('utf8'))
