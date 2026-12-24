@@ -6,6 +6,21 @@ from pathlib import Path
 from refresh import HERE,IDS,load_old,SH,SAT
 
 CTX=ssl.create_default_context()
+FOCUS={22:'新闻综合',23:'都市频道'}
+
+class ProbeError(ValueError):
+    """A fixed diagnostic label only. Do not publish server text, request URLs or credentials."""
+
+def reason(exc):
+    if isinstance(exc,ProbeError):return str(exc)
+    if isinstance(exc,socket.gaierror):return '域名未解析'
+    if isinstance(exc,TimeoutError):return '请求超时'
+    if isinstance(exc,ssl.SSLError):return 'TLS 连接失败'
+    if isinstance(exc,ConnectionRefusedError):return '连接被拒'
+    if isinstance(exc,OSError) and exc.errno in (101,113,10051,10065):return '检测网络无路由'
+    if isinstance(exc,OSError):return '网络连接失败'
+    return '未通过格式或安全检查'
+
 PORTS={80,81,82,443,808,898,1808,4430,4433,6060,6610,8000,8009,8014,8080,8081,8082,
        8085,8088,8181,8278,8480,8888,9081,9090,9898,9901,10080,18890}
 MEDIA=re.compile(r'\.(?:ts|m4s|m4v|mp4|m3u8|aac|mpegts|m2ts|segment|jpg|jpeg|png)$',re.I)
@@ -36,7 +51,7 @@ def fetch(uri,limit,deadline,video=False):
             res=con.getresponse()
             if res.status in (301,302,303,307,308):
                 uri=url.urljoin(uri,res.getheader('Location',''));continue
-            if res.status not in (200,206):raise ValueError()
+            if res.status not in (200,206):raise ProbeError(f'HTTP {int(res.status)}')
             buf=bytearray()
             while len(buf)<limit:
                 if time.monotonic()>deadline:raise TimeoutError()
@@ -47,24 +62,26 @@ def fetch(uri,limit,deadline,video=False):
         finally:con.close()
     raise ValueError()
 
-def measure(link,decode=False):
+def measure(link,decode=False,evidence=None):
     t=time.monotonic();end=t+9
     for _ in range(3):
         here,raw=fetch(link,200000,end)
         s=raw.decode('utf-8-sig','replace').strip()
-        if not s.startswith('#EXTM3U') or '#EXT-X-ENDLIST' in s or re.search(r'#EXT-X-KEY:(?!METHOD=NONE)',s):raise ValueError()
+        if not s.startswith('#EXTM3U'):raise ProbeError('未收到播放清单')
+        if '#EXT-X-ENDLIST' in s:raise ProbeError('直播清单已结束')
+        if re.search(r'#EXT-X-KEY:(?!METHOD=NONE)',s):raise ProbeError('加密清单已跳过')
         rows=[x.strip() for x in s.splitlines() if x.strip()]
         chunks=[url.urljoin(here,row) for j,row in enumerate(rows) if not row.startswith('#') and j>0 and rows[j-1].startswith('#EXTINF:')]
         if chunks:break
         variant=[(abs(int((re.search(r'BANDWIDTH=(\d+)',rows[j-1]) or [0,'0'])[1])-2400000),url.urljoin(here,row))
                  for j,row in enumerate(rows) if not row.startswith('#') and j>0 and rows[j-1].startswith('#EXT-X-STREAM-INF:') and not re.search('hvc1|hev1|2160|av01',rows[j-1],re.I)]
-        if not variant:raise ValueError()
+        if not variant:raise ProbeError('无兼容分片')
         link=min(variant)[1]
-    if not chunks:raise ValueError()
-    t1=time.monotonic()
-    _,body=fetch(chunks[max(0,len(chunks)-2)],524288 if decode else 49152,end,True)
+    if not chunks:raise ProbeError('无兼容分片')
+    index=max(0,len(chunks)-2)
+    _,body=fetch(chunks[index],524288 if decode else 49152,end,True)
     now=time.monotonic()
-    if len(body)<1504:raise ValueError()
+    if len(body)<1504:raise ProbeError('分片过短')
     ts=any(body[i:i+1128:188]==b'G'*6 for i in range(min(len(body)-1128,4096)))
     if not ts and not (body[4:8] in (b'styp',b'moof',b'sidx',b'emsg') and b'moof' in body):raise ValueError()
     if decode:
@@ -72,8 +89,40 @@ def measure(link,decode=False):
         proc=subprocess.run(['ffmpeg','-nostdin','-loglevel','error','-protocol_whitelist','pipe',
             '-threads','1','-f','mpegts','-i','pipe:0','-an','-frames:v','1','-f','framemd5','pipe:1'],
             input=body,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=6)
-        return bool(re.search(rb'^0,\s+',proc.stdout,re.M))
+        frame=re.search(rb'^0,\s+.*?,\s*([0-9a-fA-F]{32})\s*$',proc.stdout,re.M)
+        if frame and evidence is not None:
+            seq=re.search(r'(?m)^#EXT-X-MEDIA-SEQUENCE:\s*(\d{1,15})\s*$',s)
+            evidence.update(sequence=int(seq[1])+index if seq else None,
+                            segment=url.urlsplit(chunks[index]).path,frame=frame[1])
+        return bool(frame)
     return int((now-t)*1000)+1,int(8*len(body)/max(0.001,now-t)/1000)
+
+def follow_up(u,first):
+    """Require a second decoded frame and a new media segment. Query strings may rotate on their own."""
+    later={}
+    try:
+        if not measure(u,True,later):return '第二次未解出画面'
+    except Exception:return '第二次取流失败'
+    a,b=first.get('sequence'),later.get('sequence')
+    advanced=b>a if a is not None and b is not None else first.get('segment')!=later.get('segment')
+    if not advanced:return '两次解码成功，未确认分片推进'
+    if first.get('frame')==later.get('frame'):return '分片推进，抽样画面相同'
+    return '分片推进，两次解码画面有变化'
+
+def history(old, when, ok, video):
+    """Keep positive evidence separately. Missing cloud samples never imply a broadcaster outage."""
+    def carried(key, previous, present):
+        found={}
+        for n in IDS:
+            prior=old.get(key,{}).get(str(n)) or (old.get('checked_utc') if n in previous else None)
+            if n in present:found[str(n)]=when
+            elif prior:
+                try:datetime.datetime.fromisoformat(prior)
+                except (ValueError,TypeError):continue
+                found[str(n)]=prior
+        return found
+    return {'last_decoded_utc':carried('last_decoded_utc',old.get('decoded_channels',[]),set(video)),
+            'last_media_utc':carried('last_media_utc',{int(k) for k,v in old.get('per_channel_samples',{}).items() if v},set(ok))}
 
 def report(data, pairs):
     zone=datetime.timezone(datetime.timedelta(hours=8))
@@ -91,13 +140,23 @@ def report(data, pairs):
     if not data.get('decoder_available',True):
         lines+=['本轮解码器不可用，已保留分片检测结果。','']
     lines+=['云端每台最多抽测三条有响应的线路。抽测一帧只能说明当时收到可解码的视频，节目内容和持续播放情况以设备为准。国内专网或 IPv6 线路可能只在本地可用，设备会重新测速。','']
+    if data.get('focus'):
+        lines+=['## 上海重点复测','',
+                '解出画面的重点频道会在至少 12 秒后复测同一条线路。以下故障计数仅反映本轮云端探测，不能据此判定电视台停播。','']
+        for n,label in FOCUS.items():
+            item=data['focus'][str(n)]
+            errors='、'.join(f'{k} {v} 条' for k,v in item['failures'].items())
+            lines.append(f"- {label}　{item['result']}。"+(f"未收到分片的线路中，{errors}。" if errors else ''))
+        lines.append('')
     for title,group in [('央视',[1,2,3,4,5,18,*range(6,18),19,20]),('上海',range(21,34)),('卫视',range(41,72))]:
         lines+=[f'## {title}　·　{len(good.intersection(group))}/{len(group)} 已解出画面','',
-                '| 台号 | 频道 | 收到分片 / 候选线路 | 本轮结果 |','| ---: | --- | ---: | --- |']
+                '| 台号 | 频道 | 收到分片 / 候选线路 | 本轮结果 | 最近解出画面（北京时间） |','| ---: | --- | ---: | --- | --- |']
         for n in group:
             count=responses.get(n,0)
             state='已解出画面' if n in good else '仅收到分片' if count else '本轮未确认'
-            lines.append(f'| {n} | {names[n]} | {count} / {counts[n]} | {state} |')
+            stamp=data.get('last_decoded_utc',{}).get(str(n))
+            last=datetime.datetime.fromisoformat(stamp).astimezone(zone).strftime('%m-%d %H:%M') if stamp else '暂无记录'
+            lines.append(f'| {n} | {names[n]} | {count} / {counts[n]} | {state} | {last} |')
         lines.append('')
     return '\n'.join(lines)
 
@@ -110,27 +169,43 @@ def main():
         for row in path.read_text('utf-8').splitlines():
             bits=row.split('\t')
             if len(bits)==6 and bits[4].isdigit():prior[bits[1]]=min(49,int(bits[4]))
+    failures={};proofs={}
     results={};frames=set();locks={url.urlsplit(u).hostname:threading.Semaphore(2) for n,u in pairs}
     def probe(item):
         n,u=item
         try:
             with locks[url.urlsplit(u).hostname]:
                 results[u]=measure(u)
-        except Exception:pass
+        except Exception as exc:
+            if n in FOCUS:failures[n,u]=reason(exc)
     shuffled=pairs[:];random.Random(103).shuffle(shuffled)
     with concurrent.futures.ThreadPoolExecutor(max_workers=14) as pool:
         list(pool.map(probe,shuffled))
-    if not results and prior:raise SystemExit('No media samples. Keep previous report.')
+    if not results:raise SystemExit('No media samples. Keep previous report.')
     def verify(n):
         ok=sorted((results[u][0],u) for k,u in pairs if k==n and u in results)
         for _,u in ok[:3]:
             try:
                 with locks[url.urlsplit(u).hostname]:
-                    if measure(u,True):frames.add(u);break
+                    first={}
+                    decoded=measure(u,True,first) if n in FOCUS else measure(u,True)
+                    if decoded:
+                        frames.add(u)
+                        if n in FOCUS:proofs[n]=(u,first,time.monotonic())
+                        break
             except Exception:pass
     decoder=bool(shutil.which('ffmpeg'))
     if decoder:
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(verify,IDS))
+    if proofs:time.sleep(max(0,12+max(p[2] for p in proofs.values())-time.monotonic()))
+    focus={}
+    for n in FOCUS:
+        if n in proofs:result=follow_up(*proofs[n][:2])
+        elif not any(k==n and u in results for k,u in pairs):result='未取得分片'
+        elif not decoder:result='收到分片，解码器不可用'
+        else:result='收到分片，未解出画面'
+        counts=Counter(v for (k,_),v in failures.items() if k==n)
+        focus[str(n)]={'result':result,'failures':dict(sorted(counts.items()))}
     rows=[];video=[];ok=Counter()
     for n,u in pairs:
         ms,kbps=results.get(u,(0,0))
@@ -138,11 +213,21 @@ def main():
         if u in frames:video.append(n)
         rows.append(f'{n}\t{u}\t{ms}\t{kbps}\t{0 if ms else 1+prior.get(u,0)}\t{int(u in frames)}\n')
     when=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
-    summary={'checked_utc':when,'candidates':len(pairs),'sampled_routes':len(results),'sampled_channels':len(ok),
+    summary={'focus':focus,'checked_utc':when,'candidates':len(pairs),'sampled_routes':len(results),'sampled_channels':len(ok),
       'decoder_available':decoder,'decoded_channels':sorted(set(video)),'per_channel_samples':dict(ok),'unconfirmed_channels':[n for n in IDS if not ok[n]]}
+    try: previous=json.loads((HERE/'health.json').read_text('utf-8'))
+    except (OSError,ValueError):previous={}
+    summary.update(history(previous,when,ok,video))
     print(json.dumps(summary))
     (HERE/'REPORT.md').write_bytes(report(summary,pairs).encode('utf-8'))
+    # Put currently verified routes first for clients consuming either format. Keep unconfirmed
+    # regional routes at the end so domestic-only networks can still try them.
+    def rank(row):
+        n,u,ms,speed,fail,decoded=row.rstrip().split('\t')
+        return int(n),-int(decoded),not int(ms),int(fail),int(ms),-int(speed)
+    rows.sort(key=rank)
     path.write_bytes(''.join(rows).encode('utf-8'))
+    (HERE/'channels.tsv').write_bytes(''.join('\t'.join(row.split('\t')[:2])+'\n' for row in rows).encode('utf8'))
     (HERE/'health.json').write_bytes((json.dumps(summary,indent=2)+'\n').encode('utf-8'))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:

@@ -10,7 +10,8 @@ SAT = '江苏 浙江 北京 湖南 安徽 山东 广东 深圳 四川 重庆 天
 NAMES = {n+'卫视':i+41 for i,n in enumerate(SAT)}
 NAMES.update({n:i+21 for i,n in enumerate(SH)})
 NAMES.update({'上海'+n:i+21 for i,n in enumerate(SH)})
-NAMES.update({'上海卫视':21,'上海新闻':22,'上海都市':23,'上海电视剧':26,'上海纪实':27,
+NAMES.update({'上海卫视':21,'上海新闻':22,'上海都市':23,'上视新闻':22,'上视新闻综合':22,'上视都市':23,
+              '上海电视台新闻综合':22,'上海电视台都市':23,'上海电视剧':26,'上海纪实':27,
               '上海教育电视台':28,'上海ICS':30,'上海ICS外语':30,'ICS外语':30,'炫动卡通':29,'福建东南卫视':55})
 IDS = list(range(1,34))+list(range(41,72))
 def channel(s,group,url):
@@ -28,6 +29,7 @@ def channel(s,group,url):
         if i==5 and re.search(r'cctv-?5(?:p|\+)',url,re.I):return
         if i!=4 and re.search('欧洲|美洲',tail):return
         return i
+    if t.startswith('「上海」'): t='上海'+t[4:]
     t=t.replace('SITV','').split('「')[0]
     t=re.sub(r'(?:576|720|1080)P?$','',t)
     if t=='上海教育台':return 28
@@ -35,11 +37,12 @@ def channel(s,group,url):
     t=re.split(r'[\(\[（【]',t)[0]
     t=re.sub(r'(?:高清|蓝光|HD|超清|标清|SD|FHD|[0-9]+FPS)+$','',t)
     if t in ('新闻综合','都市','都市频道','新闻综合频道'):
-        if '上海' in group or re.search('shxwhd|shylhd|/xwzhhd',url): return 22 if t.startswith('新闻') else 23
+        implied=re.search('shxw|/xwzhhd',url) if t.startswith('新闻') else 'shylhd' in url
+        if '上海' in group or implied: return 22 if t.startswith('新闻') else 23
         return
     return NAMES.get(t) or NAMES.get(re.sub(r'频道$','',t))
 def clean(u):
-    if len(u)>420 or not re.fullmatch(r'https?://[a-zA-Z0-9.:\[\]-]+/[\w./~+-]+\.m3u8(?:\?(?:id=[a-z0-9_-]{1,34}|contentid=[0-9]{5,24}))?',u,re.I|re.ASCII):return False
+    if len(u)>420 or not re.fullmatch(r'https?://[a-zA-Z0-9.:\[\]-]+/[\w./~+-]+\.m3u8(?:\?(?:id=[a-z0-9_-]{1,34}|contentid=[0-9]{5,24}|love=freedom))?',u,re.I|re.ASCII):return False
     if re.search(r'/(?:vod|radio|audio|rtp|udp|tsfile|newlive|play|so/tool)/|\.kwimgs|\.cnr\.cn|\.xmcdn|\.huya|\.php|/zqpd|/163189|/cctv[48]k|[a-z0-9]{48,}',u,re.I):return False
     try:
         r=urllib.parse.urlsplit(u)
@@ -152,7 +155,10 @@ def main():
     print('Parsed', [len(r) for r in results])
     print('Channels',counts,'Routes',len(output),'Feeds',available)
     if available<6 or fresh<42 or len(output)<max(240,len(previous)*0.65) or not all(counts.values()):
-        raise SystemExit('Incomplete refresh. Keeping last good directory.')
+        if not args.previous and not args.samples and 240<=len(previous)<=1600 and set(n for n,u in previous)==set(IDS):
+            print('::warning::Incomplete source refresh. Checking the last complete directory instead.')
+            return
+        raise SystemExit('Incomplete refresh. No complete directory to check.')
     payload=''.join(f'{n}\t{u}\n' for n,u in output)
     status={'schema':1,'updated_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
         'inputs':len(PROVIDERS),'parsed':available,'channels':len(counts),'candidates':len(output),'per_channel':counts}
