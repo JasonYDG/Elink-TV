@@ -3,7 +3,7 @@ import concurrent.futures, datetime, http.client, ipaddress, json, re, socket, s
 import os, random, shutil, subprocess, threading, hashlib, urllib.parse as url
 from collections import Counter,defaultdict
 from pathlib import Path
-from refresh import HERE,IDS,load_old,SH,SAT
+from refresh import HERE,IDS,load_old,SH,SAT,diversified
 
 CTX=ssl.create_default_context()
 FOCUS=dict(enumerate(SH,21))
@@ -147,7 +147,12 @@ def report(data, pairs):
         f"共检查 {len(IDS)} 个频道，{len(responses)} 个收到分片，{len(good)} 个解出了画面。",'']
     if not data.get('decoder_available',True):
         lines+=['本轮解码器不可用，已保留分片检测结果。','']
-    lines+=['上海每台最多核验 6 条线路，其余频道最多抽测 3 条。国内专网或 IPv6 线路可能只在本地可用，设备会重新测速。','']
+    if data.get('feeds'):
+        src=data['feeds']
+        lines += [f"从 {src['repositories']} 个 GitHub 项目读取 {src['inputs']} 份列表，"
+                  f"{src['parsed_repositories']} 个项目的 {src['parsed']} 份列表提供了候选线路。"
+                  f"本轮向客户端下发 {data['candidates']} 条。",'']
+    lines+=['上海先检测候选线路，再从每台最多 6 条线路解码两次。客户端每台最多接收 36 条。国内专网或 IPv6 线路可能只在本地可用，设备会重新测速。','']
     if data.get('focus'):
         lines+=['## 上海重点复测','',
                 '间隔至少 12 秒再次解码。分片推进且画面变化的线路优先，按近 6 轮表现排序。静止画面也可能是正常节目，云端未通过不代表停播。','']
@@ -155,7 +160,7 @@ def report(data, pairs):
             item=data['focus'].get(str(n))
             if not item:continue
             errors='、'.join(f'{k} {v} 条' for k,v in item['failures'].items())
-            lines.append(f"- {label}　复测通过 {item.get('moving',0)} 条 · {item['result']}。"+(f"未收到分片的线路中，{errors}。" if errors else ''))
+            lines.append(f"- {label}　检测 {counts[n]} 条 · 复测通过 {item.get('moving',0)} 条 · 下发 {item['sent']} 条 · {item['result']}。"+(f"未收到分片的线路中，{errors}。" if errors else ''))
         lines.append('')
     for title,group in [('央视',[1,2,3,4,5,18,*range(6,18),19,20]),('上海',range(21,34)),('卫视',range(41,72))]:
         lines+=[f'## {title}　·　{len(good.intersection(group))}/{len(group)} 已解出画面','',
@@ -169,9 +174,26 @@ def report(data, pairs):
         lines.append('')
     return '\n'.join(lines)
 
+def publish(rows,window,turn):
+    # Keep the six-column directory compatible with installed clients.
+    by=defaultdict(list)
+    for row in rows:
+        n,u,ms,speed,fail,decoded=row.rstrip().split('\t')
+        n=int(n)
+        wins=window.get(route_key(n,u),0).bit_count()
+        by[n].append(((-int(decoded),not int(ms),-wins,int(fail),int(ms),-int(speed)),u,row))
+    for n in sorted(by):
+        ordered=sorted(by[n],key=lambda item:item[0])
+        if len(ordered)>36:
+            working=[u for k,u,_ in ordered if not k[1]][:36]
+            reserve=[u for k,u,_ in ordered if k[1]]
+            keep=set(working+diversified(reserve,36-len(working),turn))
+            ordered=[item for item in ordered if item[1] in keep]
+        for _,_,row in ordered:yield row
+
 def main():
     pairs=load_old(HERE/'channels.tsv')
-    if len(pairs)<200 or len(pairs)>1600:raise SystemExit('Catalog outside expected size')
+    if len(pairs)<200 or len(pairs)>1900:raise SystemExit('Catalog outside expected size')
     path=HERE/'health.tsv'
     prior={}
     if path.exists():
@@ -181,6 +203,7 @@ def main():
     try: previous=json.loads((HERE/'health.json').read_text('utf-8'))
     except (OSError,ValueError):previous={}
     old=previous.get('shanghai_history',{})
+    misses=previous.get('shanghai_misses',{})
     failures={};proofs={}
     results={};frames=set();locks={url.urlsplit(u).hostname:threading.Semaphore(2) for n,u in pairs}
     def probe(item):
@@ -242,23 +265,32 @@ def main():
         if u in frames:video.append(n)
         # Preserve the six-field format. Shanghai gets a positive flag only after the retest.
         verified=u in (moving if n in FOCUS else frames)
-        rows.append(f'{n}\t{u}\t{ms}\t{kbps}\t{0 if ms else 1+prior.get(u,0)}\t{int(verified)}\n')
+        fail=min(50,1+misses.get(route_key(n,u),prior.get(u,0))) if not ms else 0
+        rows.append(f'{n}\t{u}\t{ms}\t{kbps}\t{fail}\t{int(verified)}\n')
+    turn=int(time.time()//7200)
+    sent=list(publish(rows,window,turn))
+    counts=Counter(int(line.partition('\t')[0]) for line in sent)
+    for n in FOCUS:focus[str(n)]['sent']=counts[n]
+    status_path=HERE/'status.json'
+    try:status=json.loads(status_path.read_text('utf8'))
+    except (OSError,ValueError):status={}
     when=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
-    summary={'focus':focus,'checked_utc':when,'candidates':len(pairs),'sampled_routes':len(results),'sampled_channels':len(ok),
+    summary={'focus':focus,'checked_utc':when,'candidates':len(sent),'checked_routes':len(pairs),'sampled_routes':len(results),'sampled_channels':len(ok),
       'decoder_available':decoder,'decoded_channels':sorted(set(video)),'per_channel_samples':dict(ok),'unconfirmed_channels':[n for n in IDS if not ok[n]]}
+    if 'parsed_repositories' in status:
+        summary['feeds']={k:status[k] for k in ('repositories','inputs','parsed','parsed_repositories')}
+    if status:
+        status.update(candidates=len(sent),per_channel=dict(counts),checked_routes=len(pairs),
+                      checked_per_channel=dict(Counter(n for n,u in pairs)))
+        status_path.write_bytes((json.dumps(status,indent=2)+'\n').encode('utf8'))
     summary['shanghai_history']={k:v for k,v in window.items() if v}
+    summary['shanghai_misses']={route_key(int(n),u):int(f) for n,u,_,_,f,_ in
+        (line.rstrip().split('\t') for line in rows) if int(n) in FOCUS and int(f)}
     summary.update(history(previous,when,ok,video))
-    print(json.dumps(summary))
+    print(json.dumps({k:v for k,v in summary.items() if not k.startswith('shanghai_')}))
     (HERE/'REPORT.md').write_bytes(report(summary,pairs).encode('utf-8'))
-    # Put currently verified routes first for clients consuming either format. Keep unconfirmed
-    # regional routes at the end so domestic-only networks can still try them.
-    def rank(row):
-        n,u,ms,speed,fail,decoded=row.rstrip().split('\t')
-        wins=window.get(route_key(n,u),0).bit_count()
-        return int(n),-int(decoded),not int(ms),-wins,int(fail),int(ms),-int(speed)
-    rows.sort(key=rank)
-    path.write_bytes(''.join(rows).encode('utf-8'))
-    (HERE/'channels.tsv').write_bytes(''.join('\t'.join(row.split('\t')[:2])+'\n' for row in rows).encode('utf8'))
+    path.write_bytes(''.join(sent).encode('utf-8'))
+    (HERE/'channels.tsv').write_bytes(''.join('\t'.join(row.split('\t')[:2])+'\n' for row in sent).encode('utf8'))
     (HERE/'health.json').write_bytes((json.dumps(summary,indent=2)+'\n').encode('utf-8'))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
