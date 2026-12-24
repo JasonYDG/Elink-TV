@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated_utc": "2026-12-24T04:52:04+00:00",
+  "updated_utc": "2026-12-24T05:00:17+00:00",
   "inputs": 76,
   "parsed": 76,
   "channels": 64,
@@ -73,7 +73,7 @@
   },
   "repositories": 67,
   "parsed_repositories": 67,
-  "shanghai_unique": 1044,
+  "shanghai_unique": 1043,
   "checked_routes": 1589,
   "checked_per_channel": {
     "1": 26,
