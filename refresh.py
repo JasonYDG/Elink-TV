@@ -52,6 +52,7 @@ def blocked(u):
         p=urllib.parse.urlsplit(u)
         h=(p.hostname or '').rstrip('.').lower()
         return (h in ('173.208.212.130','173.208.234.146','yunxya.com') or h.endswith('.yunxya.com')
+                or (h=='69.30.245.50' and '/live/shxwhd.' in urllib.parse.unquote(p.path).lower())
                 or bool(re.search(r'/(?:yss|ads?|advert(?:isement)?|guanggao|promo|placeholder|slate)(?:[/._-]|$)',
                                   urllib.parse.unquote(p.path),re.I)))
     except ValueError:return True

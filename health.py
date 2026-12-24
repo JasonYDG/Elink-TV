@@ -7,6 +7,10 @@ from refresh import HERE,IDS,load_old,SH,SAT,diversified,blocked
 import urllib.request
 
 CTX=ssl.create_default_context()
+# Separate budgets for the GitHub runner and an optional low-concurrency home checker.
+HTTP_SECONDS=3.5
+CHECK_SECONDS=10
+DECODE_SECONDS=15
 FOCUS=dict(enumerate(SH,21))
 MOVING='分片推进，两次解码画面有变化'
 
@@ -52,7 +56,7 @@ def fetch(uri,limit,deadline,video=False):
             ip=ipaddress.ip_address(addr[4][0])
             if not ip.is_global or ip.is_multicast or (ip.version==6 and ip not in ipaddress.ip_network('2000::/3')):raise ValueError()
         addr=next((a for a in addrs if a[0]==socket.AF_INET),addrs[0])
-        budget=min(deadline-time.monotonic(),3.5)
+        budget=min(deadline-time.monotonic(),HTTP_SECONDS)
         if budget<0.1:raise TimeoutError()
         con=http.client.HTTPConnection(host,port,timeout=budget)
         try:
@@ -76,7 +80,7 @@ def fetch(uri,limit,deadline,video=False):
     raise ValueError()
 
 def measure(link,decode=False,evidence=None):
-    t=time.monotonic();end=t+(15 if decode else 10)
+    t=time.monotonic();end=t+(DECODE_SECONDS if decode else CHECK_SECONDS)
     if blocked(link):raise UnsafeStream()
     for _ in range(3):
         here,raw=fetch(link,200000,end)
@@ -121,6 +125,7 @@ def follow_up(u,first):
         if not measure(u,True,later):return '第二次未解出画面'
     except UnsafeStream:raise
     except Exception:return '第二次取流失败'
+    if mismatched(first.get('channel'),later.get('segment','')):raise UnsafeStream()
     a,b=first.get('sequence'),later.get('sequence')
     advanced=b>a if a is not None and b is not None else first.get('segment')!=later.get('segment')
     if not advanced:return '两次解码成功，未确认分片推进'
@@ -172,7 +177,7 @@ def report(data, pairs):
             item=data['focus'].get(str(n))
             if not item:continue
             errors='、'.join(f'{k} {v} 条' for k,v in item['failures'].items())
-            lines.append(f"- {label}　检测 {counts[n]} 条 · 复测通过 {item.get('moving',0)} 条 · 下发 {item['sent']} 条 · {item['result']}。"+(f"未收到分片的线路中，{errors}。" if errors else ''))
+            lines.append(f"- {label}　检测 {counts[n]} 条 · 云端复测通过 {item.get('moving',0)} 条 · 本地复测通过 {item.get('local_moving',0)} 条 · 下发 {item['sent']} 条 · {item['result']}。"+(f"未收到分片的线路中，{errors}。" if errors else ''))
         lines.append('')
     for title,group in [('央视',[1,2,3,4,5,18,*range(6,18),19,20]),('上海',range(21,34)),('卫视',range(41,72))]:
         lines+=[f'## {title}　·　{len(good.intersection(group))}/{len(group)} 已解出画面','',
@@ -300,7 +305,7 @@ def main():
         for u in (primary+extra)[:6 if n in RECHECK else 3]:
             try:
                 with locks[url.urlsplit(u).hostname]:
-                    first={}
+                    first={'channel':n}
                     decoded=measure(u,True,first) if n in RECHECK else measure(u,True)
                     if mismatched(n,first.get('segment','')):raise UnsafeStream()
                     if decoded:
@@ -338,7 +343,9 @@ def main():
         elif not decoder:result='收到分片，解码器不可用'
         else:result='收到分片，未解出画面'
         counts=Counter(v for (k,_),v in failures.items() if k==n)
-        focus[str(n)]={'result':result,'moving':findings.count(MOVING),'rechecked':len(findings),'failures':dict(sorted(counts.items()))}
+        local_ok=sum(local.get(route_key(k,u),0)>=2 for k,u in pairs if k==n and u not in rejected)
+        if local_ok and MOVING not in findings:result='本地画面复测通过，云端'+result
+        focus[str(n)]={'result':result,'moving':findings.count(MOVING),'local_moving':local_ok,'rechecked':len(findings),'failures':dict(sorted(counts.items()))}
     rows=[];video=[];ok=Counter()
     for n,u in pairs:
         if u in rejected:continue
