@@ -133,5 +133,20 @@
     "wangjiezhe/wcb1969-iptv",
     "main",
     "上海联通IPTV直播源.txt"
+  ],
+  [
+    "asdjkl6/zx",
+    "master",
+    "iptv/测试/上海IPTV.txt"
+  ],
+  [
+    "2hacc/TVBox",
+    "main",
+    "live/live.txt"
+  ],
+  [
+    "imDazui/Tvlist-awesome-m3u-m3u8",
+    "master",
+    "m3u/移动ipv6.m3u"
   ]
 ]

@@ -1,12 +1,20 @@
 """Bounded live HLS sampling. Only probe URLs from the filtered catalog. No media is stored."""
 import concurrent.futures, datetime, http.client, ipaddress, json, re, socket, ssl, time
-import os, random, shutil, subprocess, threading, urllib.parse as url
+import os, random, shutil, subprocess, threading, hashlib, urllib.parse as url
 from collections import Counter,defaultdict
 from pathlib import Path
 from refresh import HERE,IDS,load_old,SH,SAT
 
 CTX=ssl.create_default_context()
-FOCUS={22:'新闻综合',23:'都市频道'}
+FOCUS=dict(enumerate(SH,21))
+MOVING='分片推进，两次解码画面有变化'
+
+def route_key(n,u):
+    return hashlib.sha256(f'{n}\t{u}'.encode()).hexdigest()[:24]
+
+def roll(old,hit):
+    # Six scheduled observations. Age failures out without suppressing domestic-only routes.
+    return ((old if type(old) is int and 0<=old<=63 else 0)*2+int(hit))&63
 
 class ProbeError(ValueError):
     """A fixed diagnostic label only. Do not publish server text, request URLs or credentials."""
@@ -107,7 +115,7 @@ def follow_up(u,first):
     advanced=b>a if a is not None and b is not None else first.get('segment')!=later.get('segment')
     if not advanced:return '两次解码成功，未确认分片推进'
     if first.get('frame')==later.get('frame'):return '分片推进，抽样画面相同'
-    return '分片推进，两次解码画面有变化'
+    return MOVING
 
 def history(old, when, ok, video):
     """Keep positive evidence separately. Missing cloud samples never imply a broadcaster outage."""
@@ -139,14 +147,15 @@ def report(data, pairs):
         f"共检查 {len(IDS)} 个频道，{len(responses)} 个收到分片，{len(good)} 个解出了画面。",'']
     if not data.get('decoder_available',True):
         lines+=['本轮解码器不可用，已保留分片检测结果。','']
-    lines+=['云端每台最多抽测三条有响应的线路。抽测一帧只能说明当时收到可解码的视频，节目内容和持续播放情况以设备为准。国内专网或 IPv6 线路可能只在本地可用，设备会重新测速。','']
+    lines+=['上海每台最多核验 6 条线路，其余频道最多抽测 3 条。国内专网或 IPv6 线路可能只在本地可用，设备会重新测速。','']
     if data.get('focus'):
         lines+=['## 上海重点复测','',
-                '解出画面的重点频道会在至少 12 秒后复测同一条线路。以下故障计数仅反映本轮云端探测，不能据此判定电视台停播。','']
+                '间隔至少 12 秒再次解码。分片推进且画面变化的线路优先，按近 6 轮表现排序。静止画面也可能是正常节目，云端未通过不代表停播。','']
         for n,label in FOCUS.items():
-            item=data['focus'][str(n)]
+            item=data['focus'].get(str(n))
+            if not item:continue
             errors='、'.join(f'{k} {v} 条' for k,v in item['failures'].items())
-            lines.append(f"- {label}　{item['result']}。"+(f"未收到分片的线路中，{errors}。" if errors else ''))
+            lines.append(f"- {label}　复测通过 {item.get('moving',0)} 条 · {item['result']}。"+(f"未收到分片的线路中，{errors}。" if errors else ''))
         lines.append('')
     for title,group in [('央视',[1,2,3,4,5,18,*range(6,18),19,20]),('上海',range(21,34)),('卫视',range(41,72))]:
         lines+=[f'## {title}　·　{len(good.intersection(group))}/{len(group)} 已解出画面','',
@@ -169,6 +178,9 @@ def main():
         for row in path.read_text('utf-8').splitlines():
             bits=row.split('\t')
             if len(bits)==6 and bits[4].isdigit():prior[bits[1]]=min(49,int(bits[4]))
+    try: previous=json.loads((HERE/'health.json').read_text('utf-8'))
+    except (OSError,ValueError):previous={}
+    old=previous.get('shanghai_history',{})
     failures={};proofs={}
     results={};frames=set();locks={url.urlsplit(u).hostname:threading.Semaphore(2) for n,u in pairs}
     def probe(item):
@@ -183,40 +195,58 @@ def main():
         list(pool.map(probe,shuffled))
     if not results:raise SystemExit('No media samples. Keep previous report.')
     def verify(n):
-        ok=sorted((results[u][0],u) for k,u in pairs if k==n and u in results)
-        for _,u in ok[:3]:
+        ok=sorted((-(roll(old.get(route_key(n,u)),False)).bit_count(),results[u][0],u)
+                  for k,u in pairs if k==n and u in results)
+        # Test different providers first. A single fast but frozen feed must not hide a backup.
+        hosts=set();primary=[];extra=[]
+        for _,_,u in ok:
+            host=url.urlsplit(u).hostname
+            (extra if host in hosts else primary).append(u)
+            hosts.add(host)
+        for u in (primary+extra)[:6 if n in FOCUS else 3]:
             try:
                 with locks[url.urlsplit(u).hostname]:
                     first={}
                     decoded=measure(u,True,first) if n in FOCUS else measure(u,True)
                     if decoded:
                         frames.add(u)
-                        if n in FOCUS:proofs[n]=(u,first,time.monotonic())
-                        break
+                        if n not in FOCUS:break
+                        proofs[n,u]=(first,time.monotonic())
             except Exception:pass
     decoder=bool(shutil.which('ffmpeg'))
     if decoder:
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(verify,IDS))
-    if proofs:time.sleep(max(0,12+max(p[2] for p in proofs.values())-time.monotonic()))
+    if proofs:time.sleep(max(0,12+max(p[1] for p in proofs.values())-time.monotonic()))
+    def repeat(pair):
+        _,u=pair
+        with locks[url.urlsplit(u).hostname]:
+            return pair,follow_up(u,proofs[pair][0])
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        checks=dict(pool.map(repeat,proofs))
+    moving={u for (n,u),result in checks.items() if result==MOVING}
+    window={route_key(n,u):roll(old.get(route_key(n,u)),u in moving)
+            for n,u in pairs if n in FOCUS}
     focus={}
     for n in FOCUS:
-        if n in proofs:result=follow_up(*proofs[n][:2])
+        findings=[v for (k,_),v in checks.items() if k==n]
+        if findings:result=MOVING if MOVING in findings else '、'.join(sorted(set(findings)))
         elif not any(k==n and u in results for k,u in pairs):result='未取得分片'
         elif not decoder:result='收到分片，解码器不可用'
         else:result='收到分片，未解出画面'
         counts=Counter(v for (k,_),v in failures.items() if k==n)
-        focus[str(n)]={'result':result,'failures':dict(sorted(counts.items()))}
+        focus[str(n)]={'result':result,'moving':findings.count(MOVING),'rechecked':len(findings),'failures':dict(sorted(counts.items()))}
     rows=[];video=[];ok=Counter()
     for n,u in pairs:
         ms,kbps=results.get(u,(0,0))
         if ms:ok[n]+=1
         if u in frames:video.append(n)
-        rows.append(f'{n}\t{u}\t{ms}\t{kbps}\t{0 if ms else 1+prior.get(u,0)}\t{int(u in frames)}\n')
+        # Preserve the six-field format. Shanghai gets a positive flag only after the retest.
+        verified=u in (moving if n in FOCUS else frames)
+        rows.append(f'{n}\t{u}\t{ms}\t{kbps}\t{0 if ms else 1+prior.get(u,0)}\t{int(verified)}\n')
     when=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
     summary={'focus':focus,'checked_utc':when,'candidates':len(pairs),'sampled_routes':len(results),'sampled_channels':len(ok),
       'decoder_available':decoder,'decoded_channels':sorted(set(video)),'per_channel_samples':dict(ok),'unconfirmed_channels':[n for n in IDS if not ok[n]]}
-    try: previous=json.loads((HERE/'health.json').read_text('utf-8'))
-    except (OSError,ValueError):previous={}
+    summary['shanghai_history']={k:v for k,v in window.items() if v}
     summary.update(history(previous,when,ok,video))
     print(json.dumps(summary))
     (HERE/'REPORT.md').write_bytes(report(summary,pairs).encode('utf-8'))
@@ -224,7 +254,8 @@ def main():
     # regional routes at the end so domestic-only networks can still try them.
     def rank(row):
         n,u,ms,speed,fail,decoded=row.rstrip().split('\t')
-        return int(n),-int(decoded),not int(ms),int(fail),int(ms),-int(speed)
+        wins=window.get(route_key(n,u),0).bit_count()
+        return int(n),-int(decoded),not int(ms),-wins,int(fail),int(ms),-int(speed)
     rows.sort(key=rank)
     path.write_bytes(''.join(rows).encode('utf-8'))
     (HERE/'channels.tsv').write_bytes(''.join('\t'.join(row.split('\t')[:2])+'\n' for row in rows).encode('utf8'))

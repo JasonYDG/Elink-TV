@@ -96,7 +96,8 @@ def read_source(i,folder):
                 raw=resp.read(3500001)
         if len(raw)>3500000:return []
         rows=parse(raw.decode('utf-8-sig','replace'))
-        if repo in {'reysc/M3U8','hewittchoi/mytvlist','TVPlayerSupport/OnlyForMe','wangjiezhe/wcb1969-iptv'}:
+        if repo in {'reysc/M3U8','hewittchoi/mytvlist','TVPlayerSupport/OnlyForMe','wangjiezhe/wcb1969-iptv',
+                    'asdjkl6/zx','2hacc/TVBox','imDazui/Tvlist-awesome-m3u-m3u8'}:
             return [(n,u) for n,u in rows if 21<=n<=33]
         return rows
     except Exception as e:
@@ -109,7 +110,16 @@ def load_old(file):
         key,_,u=row.partition('\t')
         if key.isdigit() and int(key) in IDS and clean(u):out.append((int(key),u))
     return out
-def merge(sources,old):
+def recent_shanghai(path):
+    """Keep tested backups during brief upstream omissions, never keep indefinite stale URLs."""
+    if not path.is_file():return set()
+    keep=set()
+    for row in path.read_text('utf8').splitlines():
+        f=row.split('\t')
+        if len(f)==6 and f[0].isdigit() and 21<=int(f[0])<=33 and f[2].isdigit() and int(f[2])>0:
+            keep.add((int(f[0]),f[1]))
+    return keep
+def merge(sources,old,good=()):
     votes=defaultdict(set)
     seen=defaultdict(set)
     for idx,items in enumerate(sources):
@@ -130,12 +140,13 @@ def merge(sources,old):
     for n in IDS:
         hosts=set()
         primary,other=[],[]
-        urls=list(dict.fromkeys([u for _,u in sorted(by[n])]+fallback[n][:max(0,10-len(by[n]))]))
+        retained=[u for u in fallback[n] if (n,u) in good][:6]
+        urls=list(dict.fromkeys(retained+[u for _,u in sorted(by[n])]+fallback[n][:max(0,10-len(by[n]))]))
         for u in urls:
             host=urllib.parse.urlsplit(u).hostname
             if host in hosts:other.append(u)
             else:primary.append(u);hosts.add(host)
-        for u in (primary+other)[:(26 if n<=33 else 12)]:rows.append((n,u))
+        for u in (primary+other)[:(36 if 21<=n<=33 else 26 if n<=20 else 12)]:rows.append((n,u))
     return rows
 def main():
     ap=argparse.ArgumentParser()
@@ -149,7 +160,7 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         results=list(pool.map(lambda i:read_source(i,args.samples),range(len(PROVIDERS))))
     available=sum(bool(r) for r in results)
-    output=merge(results,previous)
+    output=merge(results,previous,recent_shanghai(args.out/'health.tsv'))
     fresh=len(set(n for r in results for n,u in r))
     counts={n:sum(k==n for k,u in output) for n in IDS}
     print('Parsed', [len(r) for r in results])
