@@ -47,7 +47,17 @@ def channel(s,group,url):
         if '上海' in group or implied or local: return 22 if t.startswith('新闻') else 23
         return
     return NAMES.get(t) or NAMES.get(re.sub(r'频道$','',t))
+def blocked(u):
+    try:
+        p=urllib.parse.urlsplit(u)
+        h=(p.hostname or '').rstrip('.').lower()
+        return (h in ('173.208.212.130','173.208.234.146','yunxya.com') or h.endswith('.yunxya.com')
+                or bool(re.search(r'/(?:yss|ads?|advert(?:isement)?|guanggao|promo|placeholder|slate)(?:[/._-]|$)',
+                                  urllib.parse.unquote(p.path),re.I)))
+    except ValueError:return True
+
 def clean(u):
+    if blocked(u):return False
     # Installed TV clients reject audio-only paths, including /radio_tv.m3u8.
     if re.search(r'/(?:radio|audio)|yunxya\.com/|://localhost',u,re.I):return False
     if len(u)>420 or not re.fullmatch(r'https?://[a-zA-Z0-9.:\[\]-]+/[\w./~+-]+\.m3u8(?:\?(?:id=[a-z0-9_-]{1,34}|contentid=[0-9]{5,24}|love=freedom))?',u,re.I|re.ASCII):return False
@@ -161,6 +171,7 @@ def merge(sources,old,good=(),turn=None):
     seen=defaultdict(set)
     for idx,items in enumerate(sources):
         for n,u in items:
+            if blocked(u):continue
             seen[u].add(n)
             votes[(n,u)].add(PROVIDERS[idx][0].split('/')[0])
     by=defaultdict(list)
@@ -169,11 +180,14 @@ def merge(sources,old,good=(),turn=None):
         host=urllib.parse.urlsplit(u).hostname
         trusted=any(host.endswith('.'+d) for d in ('bestv.cn','bestvcdn.com.cn','kksmg.com','sh.chinamobile.com','cztv.com','hebtv.com','voc.com.cn','smg.cn','cctv.com','yicai.com','setv.sh.cn'))
         score=len(owners)*3+int(u.startswith('https:'))+int(trusted)*8-int('[' in u)*2-int('/PLTV/' in u)*2
+        # Explicit local channel paths merit a probe even when only one feed has them.
+        if (n==22 and '/live/shxwhd.' in u or n==23 and '/live/shylhd.' in u
+            or n==24 and '/live/dycjhd.' in u):score+=30
         by[n].append((-score,u))
     fallback=defaultdict(list)
     for n,u in old:
         u=canonical(u)
-        if 'yunxya.com' not in u and not (n==19 and 'cctvamerica' in u or n==20 and 'cctveurope' in u) and len(seen.get(u,[]))<=1 and (not seen.get(u) or n in seen[u]):fallback[n].append(u)
+        if clean(u) and not (n==19 and 'cctvamerica' in u or n==20 and 'cctveurope' in u) and len(seen.get(u,[]))<=1 and (not seen.get(u) or n in seen[u]):fallback[n].append(u)
     rows=[]
     for n in IDS:
         retained=[u for u in fallback[n] if (n,u) in good][:6]

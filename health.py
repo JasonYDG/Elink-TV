@@ -3,7 +3,8 @@ import concurrent.futures, datetime, http.client, ipaddress, json, re, socket, s
 import os, random, shutil, subprocess, threading, hashlib, urllib.parse as url
 from collections import Counter,defaultdict
 from pathlib import Path
-from refresh import HERE,IDS,load_old,SH,SAT,diversified
+from refresh import HERE,IDS,load_old,SH,SAT,diversified,blocked
+import urllib.request
 
 CTX=ssl.create_default_context()
 FOCUS=dict(enumerate(SH,21))
@@ -18,6 +19,9 @@ def roll(old,hit):
 
 class ProbeError(ValueError):
     """A fixed diagnostic label only. Do not publish server text, request URLs or credentials."""
+
+class UnsafeStream(ProbeError):
+    def __init__(self):super().__init__('非节目线路已隔离')
 
 def reason(exc):
     if isinstance(exc,ProbeError):return str(exc)
@@ -35,6 +39,7 @@ MEDIA=re.compile(r'\.(?:ts|m4s|m4v|mp4|m3u8|aac|mpegts|m2ts|segment|jpg|jpeg|png
 def fetch(uri,limit,deadline,video=False):
     for _ in range(4):
         if len(uri)>4096 or re.search(r'[\x00-\x20\\\x7F]',uri): raise ValueError()
+        if blocked(uri):raise UnsafeStream()
         p=url.urlsplit(uri)
         if p.scheme not in ('http','https') or not p.hostname or p.username is not None:raise ValueError()
         host=p.hostname
@@ -71,7 +76,8 @@ def fetch(uri,limit,deadline,video=False):
     raise ValueError()
 
 def measure(link,decode=False,evidence=None):
-    t=time.monotonic();end=t+9
+    t=time.monotonic();end=t+(15 if decode else 10)
+    if blocked(link):raise UnsafeStream()
     for _ in range(3):
         here,raw=fetch(link,200000,end)
         s=raw.decode('utf-8-sig','replace').strip()
@@ -80,6 +86,7 @@ def measure(link,decode=False,evidence=None):
         if re.search(r'#EXT-X-KEY:(?!METHOD=NONE)',s):raise ProbeError('加密清单已跳过')
         rows=[x.strip() for x in s.splitlines() if x.strip()]
         chunks=[url.urljoin(here,row) for j,row in enumerate(rows) if not row.startswith('#') and j>0 and rows[j-1].startswith('#EXTINF:')]
+        if any(blocked(x) for x in chunks):raise UnsafeStream()
         if chunks:break
         variant=[(abs(int((re.search(r'BANDWIDTH=(\d+)',rows[j-1]) or [0,'0'])[1])-2400000),url.urljoin(here,row))
                  for j,row in enumerate(rows) if not row.startswith('#') and j>0 and rows[j-1].startswith('#EXT-X-STREAM-INF:') and not re.search('hvc1|hev1|2160|av01',rows[j-1],re.I)]
@@ -87,7 +94,8 @@ def measure(link,decode=False,evidence=None):
         link=min(variant)[1]
     if not chunks:raise ProbeError('无兼容分片')
     index=max(0,len(chunks)-2)
-    _,body=fetch(chunks[index],524288 if decode else 49152,end,True)
+    resolved,body=fetch(chunks[index],851968 if decode else 49152,end,True)
+    if blocked(resolved):raise UnsafeStream()
     now=time.monotonic()
     if len(body)<1504:raise ProbeError('分片过短')
     ts=any(body[i:i+1128:188]==b'G'*6 for i in range(min(len(body)-1128,4096)))
@@ -101,7 +109,8 @@ def measure(link,decode=False,evidence=None):
         if frame and evidence is not None:
             seq=re.search(r'(?m)^#EXT-X-MEDIA-SEQUENCE:\s*(\d{1,15})\s*$',s)
             evidence.update(sequence=int(seq[1])+index if seq else None,
-                            segment=url.urlsplit(chunks[index]).path,frame=frame[1])
+                            segment=url.urlsplit(chunks[index]).path,frame=frame[1],
+                            endpoint=url.urlsplit(resolved).hostname,elapsed=max(1,int((now-t)*1000)))
         return bool(frame)
     return int((now-t)*1000)+1,int(8*len(body)/max(0.001,now-t)/1000)
 
@@ -110,6 +119,7 @@ def follow_up(u,first):
     later={}
     try:
         if not measure(u,True,later):return '第二次未解出画面'
+    except UnsafeStream:raise
     except Exception:return '第二次取流失败'
     a,b=first.get('sequence'),later.get('sequence')
     advanced=b>a if a is not None and b is not None else first.get('segment')!=later.get('segment')
@@ -153,6 +163,8 @@ def report(data, pairs):
                   f"{src['parsed_repositories']} 个项目的 {src['parsed']} 份列表提供了候选线路。"
                   f"本轮向客户端下发 {data['candidates']} 条。",'']
     lines+=['上海先检测候选线路，再从每台最多 6 条线路解码两次。客户端每台最多接收 36 条。国内专网或 IPv6 线路可能只在本地可用，设备会重新测速。','']
+    stats=data.get('local_feedback',{})
+    lines+=[f"本轮采用 {stats.get('routes',0)} 条本地匿名检测结果，{stats.get('moving',0)} 条通过两次画面复测。已隔离 {data.get('excluded',0)} 条异常线路。央视 2、3、4 也会复测画面。",'']
     if data.get('focus'):
         lines+=['## 上海重点复测','',
                 '间隔至少 12 秒再次解码。分片推进且画面变化的线路优先，按近 6 轮表现排序。静止画面也可能是正常节目，云端未通过不代表停播。','']
@@ -174,16 +186,73 @@ def report(data, pairs):
         lines.append('')
     return '\n'.join(lines)
 
-def publish(rows,window,turn):
+OBS_URL='https://raw.githubusercontent.com/JasonYDG/Elink-TV/local-health/observations.json'
+RECHECK=set(FOCUS)|{2,3,4}
+
+def observations(raw,pairs,now):
+    """Accept fresh results for existing route IDs only. A report can never supply a URL."""
+    if len(raw)>90000:return {}
+    try:
+        d=json.loads(raw)
+        if type(d)!=dict or d.get('schema')!=1 or type(d.get('hour'))!=int:return {}
+        if not 0<=int(now//3600)-d['hour']<6:return {}
+        rows=d.get('routes')
+        if type(rows)!=dict or len(rows)>1900:return {}
+        allowed={route_key(n,u) for n,u in pairs}
+        return {k:v for k,v in rows.items() if k in allowed and type(v)==int and -1<=v<=3}
+    except (ValueError,RecursionError):return {}
+
+def read_local(pairs):
+    if os.environ.get('GITHUB_ACTIONS')!='true':return {}
+    try:
+        with urllib.request.urlopen(OBS_URL,timeout=7) as f:
+            return observations(f.read(90001),pairs,time.time())
+    except OSError:return {}
+
+def mismatched(n,path):
+    # Compare only explicit channel markers, never opaque segment numbers.
+    path=url.unquote(path).lower()
+    c=re.search(r'/(?:g_)?cctv[-_]?0?(\d{1,2})(?!\d)',path)
+    if c and n in RECHECK:return int(c[1])!=n
+    if n in RECHECK:
+        for i,key in ((22,'shxw|xwzh'),(23,'shyl|ylpd|shdspd'),(24,'dycj')):
+            if re.search(r'/(?:'+key+r')(?:hd|md|sd|8m)?[/_.-]',path):return i!=n
+    return False
+
+def shared_feeds(proofs):
+    targets=defaultdict(set)
+    for (n,u),(probe,_) in proofs.items():
+        if not probe.get('endpoint') or not probe.get('segment') or not probe.get('frame'):continue
+        key=(probe['endpoint'],probe['segment'],probe['frame'])
+        targets[key].add((n,u))
+    return {u for group in targets.values() if len({n for n,u in group})>1 for n,u in group}
+
+def publish(rows,window,turn,local=None,backends=None):
     # Keep the six-column directory compatible with installed clients.
     by=defaultdict(list)
     for row in rows:
         n,u,ms,speed,fail,decoded=row.rstrip().split('\t')
         n=int(n)
+        evidence=(local or {}).get(route_key(n,u))
+        if evidence==-1 or blocked(u):continue
         wins=window.get(route_key(n,u),0).bit_count()
-        by[n].append(((-int(decoded),not int(ms),-wins,int(fail),int(ms),-int(speed)),u,row))
+        # A local double decode can confirm a geo-limited route without
+        # pretending that the GitHub machine measured a speed for it.
+        if evidence in (2,3):
+            decoded='1';fail='0'
+            row=f'{n}\t{u}\t{ms}\t{speed}\t0\t1\n'
+        by[n].append(((-int(decoded),not (int(ms) or int(decoded) or evidence==1),-int(evidence or 0),
+                       -wins,evidence==0,int(fail),int(ms),-int(speed)),u,row))
     for n in sorted(by):
         ordered=sorted(by[n],key=lambda item:item[0])
+        if backends:
+            # Prefer a different media server among equally verified candidates.
+            names=set();rank={}
+            for k,u,_ in ordered:
+                family=backends.get(u)
+                rank[u]=bool(family and family in names)
+                if family:names.add(family)
+            ordered.sort(key=lambda item:(item[0][:2],rank[item[1]]))
         if len(ordered)>36:
             working=[u for k,u,_ in ordered if not k[1]][:36]
             reserve=[u for k,u,_ in ordered if k[1]]
@@ -204,7 +273,8 @@ def main():
     except (OSError,ValueError):previous={}
     old=previous.get('shanghai_history',{})
     misses=previous.get('shanghai_misses',{})
-    failures={};proofs={}
+    local=read_local(pairs)
+    rejected=set();failures={};proofs={}
     results={};frames=set();locks={url.urlsplit(u).hostname:threading.Semaphore(2) for n,u in pairs}
     def probe(item):
         n,u=item
@@ -212,6 +282,7 @@ def main():
             with locks[url.urlsplit(u).hostname]:
                 results[u]=measure(u)
         except Exception as exc:
+            if isinstance(exc,UnsafeStream):rejected.add(u)
             if n in FOCUS:failures[n,u]=reason(exc)
     shuffled=pairs[:];random.Random(103).shuffle(shuffled)
     with concurrent.futures.ThreadPoolExecutor(max_workers=14) as pool:
@@ -226,15 +297,17 @@ def main():
             host=url.urlsplit(u).hostname
             (extra if host in hosts else primary).append(u)
             hosts.add(host)
-        for u in (primary+extra)[:6 if n in FOCUS else 3]:
+        for u in (primary+extra)[:6 if n in RECHECK else 3]:
             try:
                 with locks[url.urlsplit(u).hostname]:
                     first={}
-                    decoded=measure(u,True,first) if n in FOCUS else measure(u,True)
+                    decoded=measure(u,True,first) if n in RECHECK else measure(u,True)
+                    if mismatched(n,first.get('segment','')):raise UnsafeStream()
                     if decoded:
                         frames.add(u)
-                        if n not in FOCUS:break
+                        if n not in RECHECK:break
                         proofs[n,u]=(first,time.monotonic())
+            except UnsafeStream:rejected.add(u)
             except Exception:pass
     decoder=bool(shutil.which('ffmpeg'))
     if decoder:
@@ -243,9 +316,17 @@ def main():
     def repeat(pair):
         _,u=pair
         with locks[url.urlsplit(u).hostname]:
-            return pair,follow_up(u,proofs[pair][0])
+            try:return pair,follow_up(u,proofs[pair][0])
+            except UnsafeStream:
+                rejected.add(u);return pair,'非节目线路已隔离'
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
         checks=dict(pool.map(repeat,proofs))
+    rejected.update(shared_feeds(proofs))
+    rejected.update(u for n,u in pairs if local.get(route_key(n,u))==-1)
+    for u in rejected:
+        results.pop(u,None);frames.discard(u)
+    for pair in checks:
+        if pair[1] in rejected:checks[pair]='非节目线路已隔离'
     moving={u for (n,u),result in checks.items() if result==MOVING}
     window={route_key(n,u):roll(old.get(route_key(n,u)),u in moving)
             for n,u in pairs if n in FOCUS}
@@ -260,15 +341,18 @@ def main():
         focus[str(n)]={'result':result,'moving':findings.count(MOVING),'rechecked':len(findings),'failures':dict(sorted(counts.items()))}
     rows=[];video=[];ok=Counter()
     for n,u in pairs:
+        if u in rejected:continue
         ms,kbps=results.get(u,(0,0))
         if ms:ok[n]+=1
         if u in frames:video.append(n)
         # Preserve the six-field format. Shanghai gets a positive flag only after the retest.
-        verified=u in (moving if n in FOCUS else frames)
+        verified=u in (moving if n in RECHECK else frames)
         fail=min(50,1+misses.get(route_key(n,u),prior.get(u,0))) if not ms else 0
         rows.append(f'{n}\t{u}\t{ms}\t{kbps}\t{fail}\t{int(verified)}\n')
     turn=int(time.time()//7200)
-    sent=list(publish(rows,window,turn))
+    backends={u:(p.get('endpoint'),p['segment'].rpartition('/')[0]) for (_,u),(p,_) in proofs.items() if p.get('endpoint') and p.get('segment')}
+    sent=list(publish(rows,window,turn,local,backends))
+    if not results or len(sent)<200 or {int(l.partition('\t')[0]) for l in sent}!=set(IDS):raise SystemExit('Incomplete healthy catalog')
     counts=Counter(int(line.partition('\t')[0]) for line in sent)
     for n in FOCUS:focus[str(n)]['sent']=counts[n]
     status_path=HERE/'status.json'
@@ -277,6 +361,8 @@ def main():
     when=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
     summary={'focus':focus,'checked_utc':when,'candidates':len(sent),'checked_routes':len(pairs),'sampled_routes':len(results),'sampled_channels':len(ok),
       'decoder_available':decoder,'decoded_channels':sorted(set(video)),'per_channel_samples':dict(ok),'unconfirmed_channels':[n for n in IDS if not ok[n]]}
+    summary['local_feedback']={'routes':len(local),'moving':sum(v>=2 for v in local.values())}
+    summary['excluded']=len(rejected)
     if 'parsed_repositories' in status:
         summary['feeds']={k:status[k] for k in ('repositories','inputs','parsed','parsed_repositories')}
     if status:
