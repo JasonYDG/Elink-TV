@@ -48,6 +48,8 @@ def channel(s,group,url):
         return
     return NAMES.get(t) or NAMES.get(re.sub(r'频道$','',t))
 def clean(u):
+    # Installed TV clients reject audio-only paths, including /radio_tv.m3u8.
+    if re.search(r'/(?:radio|audio)|yunxya\.com/|://localhost',u,re.I):return False
     if len(u)>420 or not re.fullmatch(r'https?://[a-zA-Z0-9.:\[\]-]+/[\w./~+-]+\.m3u8(?:\?(?:id=[a-z0-9_-]{1,34}|contentid=[0-9]{5,24}|love=freedom))?',u,re.I|re.ASCII):return False
     if re.search(r'/(?:vod|radio|audio|rtp|udp|tsfile|newlive|play|so/tool)/|\.kwimgs|\.cnr\.cn|\.xmcdn|\.huya|\.php|/zqpd|/163189|/cctv[48]k|[a-z0-9]{48,}',u,re.I):return False
     try:
@@ -92,7 +94,7 @@ def parse(text,local=False,strict=False):
                 continue
         for u in line.split('#')[:8]:
             u=u.split('$')[0].strip()
-            if not clean(u) or 'yunxya.com' in u.lower():continue
+            if not clean(u):continue
             u=canonical(u)
             n=channel(title,'' if strict else group,u)
             if n in (22,23) and re.search(r'/(?:ipv6-)?(?:xin-wen-zong-he|du-shi)(?:-|\.m3u8)',u,re.I):continue
