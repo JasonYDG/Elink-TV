@@ -1,6 +1,6 @@
 # ELINK 电视
 
-[下载 ELINK 电视 1.4.0 授权版](https://raw.githubusercontent.com/JasonYDG/Elink-TV/main/updates/ELINK-TV-1.4.0.apk) · [签名升级清单](updates/latest.txt)
+[下载 ELINK 电视 1.8.1 授权版](https://raw.githubusercontent.com/JasonYDG/Elink-TV/main/updates/ELINK-TV-1.8.1.apk) · [签名升级清单](updates/latest.txt)
 
 适用于支持低功耗蓝牙和 Android 密钥库的安卓电视、盒子和手机，横屏操作。最低系统版本为 Android 4.4，老设备的蓝牙和密钥支持取决于厂商实现。安装包公开下载。播放需要已签发的 1.54 英寸 ELINK-SQ K3 方屏，设备无需登录 GitHub。
 
@@ -9,7 +9,7 @@
 3. 前台播放时每两小时静默复验，连接失败会显示告警并重试，当前播放继续。重新打开应用时需再次验证。
 4. 在设置里可单独「更新频道源」或「检查软件升级」。软件每天自动检查，下载更新前验证方屏，下载后校验安装包和签名，最后按安卓提示安装。
 
-1.4.0 APK 的 SHA-256 为 `c5f3aff7b33d7455af60929482e9537143e27dd3e1beb38e758df6d5d63d5a8e`。
+1.8.1 APK 的 SHA-256 为 `1de7be777ed24e7e2dfcf64406aced13fe0250187f509ac563b31d5b7ea2a732`。
 
 ## 频道服务
 
