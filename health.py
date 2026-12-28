@@ -435,19 +435,27 @@ RECHECK=set(IDS)
 DEEP={13,21,22,25}
 RETRY={program.SAME,program.STALLED,program.FROZEN,program.LOOP,program.UNKNOWN}
 
+class Feedback(dict):
+    """Old consumers read only the verification verdict."""
+    def __init__(self,rows,scores):
+        super().__init__(rows)
+        self.scores={k:v for k,v in scores.items() if self.get(k,0)>=2 and type(v)==int and 1<=v<=100}
+
 def observations(raw,pairs,now):
     """Accept fresh results for existing route IDs only. A report can never supply a URL."""
     if len(raw)>90000:return {}
     try:
         d=json.loads(raw)
-        if type(d)!=dict or type(d.get('schema'))!=int or d.get('schema') not in (1,2,3) or type(d.get('hour'))!=int:return {}
+        if type(d)!=dict or type(d.get('schema'))!=int or d.get('schema') not in (1,2,3,4) or type(d.get('hour'))!=int:return {}
         if not 0<=int(now//3600)-d['hour']<6:return {}
         rows=d.get('routes')
         if type(rows)!=dict or len(rows)>1900:return {}
         allowed={route_key(n,u):n for n,u in pairs}
         # Legacy reports lacked the full programme check. Retain exclusions and scheduling hints only.
-        return {k:(min(v,1) if d['schema']<3 else v) for k,v in rows.items()
-                if k in allowed and type(v)==int and -1<=v<=3}
+        scores=d.get('scores',{}) if d['schema']==4 else {}
+        if type(scores)!=dict or len(scores)>len(rows):return {}
+        return Feedback({k:(min(v,1) if d['schema']<3 else v) for k,v in rows.items()
+                if k in allowed and type(v)==int and -1<=v<=3},scores)
     except (ValueError,RecursionError):return {}
 
 def read_local(pairs):
@@ -509,8 +517,11 @@ def publish(rows,window,turn,local=None,backends=None):
         if evidence in (2,3):
             decoded='1';fail='0'
             row=f'{n}\t{u}\t{ms}\t{speed}\t0\t1\n'
-        by[n].append(((-int(decoded),not (int(ms) or int(decoded) or evidence==1),-int(evidence or 0),
-                       -wins,evidence==0,int(fail),int(ms),-int(speed)),u,row))
+        # Only verified programmes get a smoothness rank. A timeout on the cloud
+        # must not cancel a recent successful local playback measurement.
+        score=getattr(local,'scores',{}).get(route_key(n,u),0) if evidence in (2,3) else 0
+        by[n].append(((-int(decoded),not (int(ms) or int(decoded) or evidence==1),-score,-int(evidence or 0),
+                       -wins,evidence==0,int(fail),int(ms) or 60000,-int(speed)),u,row))
     for n in sorted(by):
         ordered=sorted(by[n],key=lambda item:item[0])
         if backends:
@@ -520,7 +531,7 @@ def publish(rows,window,turn,local=None,backends=None):
                 family=backends.get(u)
                 rank[u]=bool(family and family in names)
                 if family:names.add(family)
-            ordered.sort(key=lambda item:(item[0][:2],rank[item[1]]))
+            ordered.sort(key=lambda item:(item[0][:5],rank[item[1]]))
         if len(ordered)>36:
             working=[u for k,u,_ in ordered if not k[1]][:36]
             reserve=[u for k,u,_ in ordered if k[1]]
@@ -550,7 +561,7 @@ def main():
     except (OSError,ValueError):previous={}
     old=previous.get('shanghai_history',{})
     misses=previous.get('shanghai_misses',{})
-    local=read_local(pairs)
+    local=read_local(listed.intersection(pairs))
     rejected=set();failures={};proofs={}
     results={};frames=set();locks={url.urlsplit(u).hostname:threading.Semaphore(2) for n,u in pairs}
     def probe(item):
@@ -702,7 +713,7 @@ def main():
     when=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
     summary={'focus':focus,'checked_utc':when,'candidates':len(sent),'checked_routes':len(pairs),'sampled_routes':len(results),'sampled_channels':len(ok),
       'decoder_available':decoder,'decoded_channels':sorted(set(video)),'per_channel_samples':dict(ok),'unconfirmed_channels':[n for n in IDS if not ok[n]]}
-    summary['local_feedback']={'routes':len(local),'moving':sum(v>=2 for v in local.values())}
+    summary['local_feedback']={'routes':len(local),'moving':sum(v>=2 for v in local.values()),'scored':sum(k in local for k in getattr(local,'scores',{}))}
     summary['excluded']=len(rejected)
     summary['continuous_additions']={'tested':len(selected),'passed':sum(p[1] in moving for p in selected)}
     summary['verified_per_channel']=dict(Counter(line.split('\t',1)[0] for line in sent if line.endswith('\t1\n')))
