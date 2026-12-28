@@ -44,9 +44,9 @@
       "sent": 34
     },
     "23": {
-      "result": "\u5206\u7247\u63a8\u8fdb\uff0c\u4e24\u6b21\u89e3\u7801\u753b\u9762\u6709\u53d8\u5316",
+      "result": "\u672c\u5730\u8ffd\u52a0\u590d\u6d4b\u53d1\u73b0\u9891\u9053\u51b2\u7a81\uff0c\u5df2\u9694\u79bb\u4e24\u6761\u539f\u4f18\u5148\u7ebf\u8def",
       "moving": 2,
-      "local_moving": 2,
+      "local_moving": 0,
       "rechecked": 3,
       "failures": {
         "HTTP 403": 4,
@@ -62,12 +62,12 @@
         "\u8fde\u63a5\u88ab\u62d2": 3,
         "\u975e\u8282\u76ee\u7ebf\u8def\u5df2\u9694\u79bb": 1
       },
-      "sent": 32
+      "sent": 30
     },
     "24": {
-      "result": "\u672c\u5730\u753b\u9762\u590d\u6d4b\u901a\u8fc7\uff0c\u4e91\u7aef\u975e\u8282\u76ee\u7ebf\u8def\u5df2\u9694\u79bb",
+      "result": "\u539f\u4f18\u5148\u7ebf\u8def\u672a\u80fd\u518d\u6b21\u786e\u8ba4\uff0c\u5f85\u590d\u6d4b",
       "moving": 0,
-      "local_moving": 1,
+      "local_moving": 0,
       "rechecked": 3,
       "failures": {
         "HTTP 403": 4,
@@ -88,9 +88,9 @@
       "sent": 21
     },
     "25": {
-      "result": "\u5206\u7247\u63a8\u8fdb\uff0c\u4e24\u6b21\u89e3\u7801\u753b\u9762\u6709\u53d8\u5316",
+      "result": "\u590d\u6d4b\u540e\u4ec5\u4fdd\u7559\u4e00\u6761\u5df2\u786e\u8ba4\u7ebf\u8def\uff0c\u5176\u4f59\u5019\u9009\u5f85\u6838",
       "moving": 2,
-      "local_moving": 0,
+      "local_moving": 1,
       "rechecked": 3,
       "failures": {
         "HTTP 403": 3,
@@ -106,7 +106,7 @@
       "audio_formats": {
         "mp2": 2
       },
-      "sent": 19
+      "sent": 18
     },
     "26": {
       "result": "\u6536\u5230\u5206\u7247\uff0c\u672a\u89e3\u51fa\u753b\u9762",
@@ -166,7 +166,7 @@
     "29": {
       "result": "\u5206\u7247\u63a8\u8fdb\uff0c\u4e24\u6b21\u89e3\u7801\u753b\u9762\u6709\u53d8\u5316",
       "moving": 2,
-      "local_moving": 2,
+      "local_moving": 1,
       "rechecked": 5,
       "failures": {
         "HTTP 403": 2,
@@ -250,7 +250,7 @@
     }
   },
   "checked_utc": "2026-12-28T07:22:33+00:00",
-  "candidates": 984,
+  "candidates": 977,
   "checked_routes": 1679,
   "sampled_routes": 242,
   "sampled_channels": 56,
@@ -380,11 +380,11 @@
     48
   ],
   "local_feedback": {
-    "routes": 550,
-    "moving": 27,
-    "scored": 27
+    "routes": 544,
+    "moving": 22,
+    "scored": 22
   },
-  "excluded": 52,
+  "excluded": 59,
   "continuous_additions": {
     "tested": 3,
     "passed": 2
@@ -396,16 +396,14 @@
     "13": 3,
     "21": 4,
     "22": 1,
-    "23": 2,
-    "24": 1,
-    "25": 2,
+    "25": 1,
     "28": 3,
     "29": 3,
     "32": 2,
     "41": 1,
     "42": 1,
     "43": 3,
-    "45": 3,
+    "45": 2,
     "46": 1,
     "47": 2,
     "51": 1,
@@ -934,5 +932,10 @@
     "69": "2026-12-28T07:22:33+00:00",
     "70": "2026-12-28T07:22:33+00:00",
     "71": "2026-12-28T07:22:33+00:00"
+  },
+  "local_recheck": {
+    "hour": 499567,
+    "additional_exclusions": 7,
+    "withheld": 2
   }
 }
