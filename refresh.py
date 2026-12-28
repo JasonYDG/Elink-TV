@@ -15,12 +15,18 @@ NAMES.update({'上海卫视':21,'上海新闻':22,'上海都市':23,'上视新�
               '上海教育电视台':28,'上海ICS':30,'上海ICS外语':30,'ICS外语':30,'炫动卡通':29,'福建东南卫视':55,
               '上海新闻综合频道':22,'上视新闻综合频道':22,'上海电视台新闻综合频道':22,
               '上海电视台都市频道':23,'上视都市频道':23,'上海都市频道':23,
-              '上海五星体育频道':25,'上海纪实人文频道':27,'上海外语频道':30,'上海外语ICS':30})
+              '上海五星体育频道':25,'上海纪实人文频道':27,'上海外语频道':30,'上海外语ICS':30,
+              '上视五星体育':25,'上海电视台五星体育':25,'上海电视台第一财经':24,
+              '上海电视台东方财经':33,'上视纪实人文':27,'上海电视台纪实人文':27,
+              '新纪实':27,'上海新纪实':27,'上视新纪实':27,'上视纪实':27,'DOCUCHINA':27,
+              '东方财经浦东':33,'上海东方财经浦东':33})
 IDS = list(range(1,34))+list(range(41,72))
 def channel(s,group,url):
     s=re.sub(r'^(?:华为(?:576|720|1080比较卡)?|江苏移动)-','',s)
-    t=re.sub(r'[\s_·－-]+','',s.upper().replace('＋','+'))
-    if re.search('4K|8K|2160P|HEVC|HDR|广播|轮播|回看|解说|购物精选',t): return
+    t=re.sub(r'[\s_·•－-]+','',s.upper().replace('＋','+')).replace('东方财经.浦东','东方财经浦东')
+    t=re.sub(r'^上海广播电视台','上海电视台',t)
+    t=t.translate(str.maketrans('東財經頻紀實滬臺視','东财经频纪实沪台视'))
+    if re.search('4K|8K|2160P|HEVC|HDR|广播|轮播|回看|解说|购物精选|广告|测试信号|宣传片|购物直播|试看',t): return
     tv = re.match(r'^(?:CCTV|央视|中央)0?(1[0-7]|[1-9])(?![0-9])(.*)$',t)
     if tv:
         i,tail=int(tv[1]),tv[2]
@@ -37,9 +43,15 @@ def channel(s,group,url):
     t=re.sub(r'(?:576|720|1080)P?$','',t)
     t=re.sub(r'(?:\d{1,2}M(?:BPS)?|IPV[46])$','',t)
     if t=='上海教育台':return 28
+    if t in ('纪实','纪实频道') and '上海' in group:return 27
     if 'yunxya.com' in url:return
     t=re.split(r'[\(\[（【]',t)[0]
     t=re.sub(r'(?:高清|蓝光|HD|超清|标清|SD|FHD|[0-9]+FPS)+$','',t)
+    # Exact programme services only. Never accept a documentary slot on another channel.
+    label=re.sub(r'^(?:上海电视台|上海|上视|SMG)','',t)
+    label=re.sub(r'(?:频道|高清|FHD|HD|1080P|720P|IPV[46])+$','',label)
+    if re.fullmatch(r'新纪实(?:24小时(?:直播|LIVE)?)?|纪实人文|DOCUCHINA',label):return 27
+    if re.fullmatch(r'东方财经(?:[.．・]?浦东)?|浦东东方财经',label):return 33
     if t in ('新闻综合','都市','都市频道','新闻综合频道'):
         host=urllib.parse.urlsplit(url).hostname or ''
         implied=re.search('shxw(?:zh|hd)|/bestvxwzh|shang-hai-xin-wen-zong-he',url,re.I) if t.startswith('新闻') else re.search('shdspd|shylhd|/bestvdspd|shang-hai-du-shi',url,re.I)
@@ -52,8 +64,10 @@ def blocked(u):
         p=urllib.parse.urlsplit(u)
         h=(p.hostname or '').rstrip('.').lower()
         return (h in ('173.208.212.130','173.208.234.146','yunxya.com') or h.endswith('.yunxya.com')
+                # Two separate on-air SXBC news idents under a Dragon TV label.
+                or (h=='222.90.21.30' and urllib.parse.unquote(p.path).lower()=='/hls/20/index.m3u8')
                 or (h=='69.30.245.50' and '/live/shxwhd.' in urllib.parse.unquote(p.path).lower())
-                or bool(re.search(r'/(?:yss|ads?|advert(?:isement)?|guanggao|promo|placeholder|slate)(?:[/._-]|$)',
+                or bool(re.search(r'/(?:yss|ads?|advert(?:isement)?|guanggao|promo|preroll|pre-roll|placeholder|slate|adbreak|adserver|adverts|commercials?|adloop|adroll|ad[-_]?(?:video|stream|only)|广告|广告轮播)(?:[/._-]|$)',
                                   urllib.parse.unquote(p.path),re.I)))
     except ValueError:return True
 
@@ -61,7 +75,7 @@ def clean(u):
     if blocked(u):return False
     # Installed TV clients reject audio-only paths, including /radio_tv.m3u8.
     if re.search(r'/(?:radio|audio)|yunxya\.com/|://localhost',u,re.I):return False
-    if len(u)>420 or not re.fullmatch(r'https?://[a-zA-Z0-9.:\[\]-]+/[\w./~+-]+\.m3u8(?:\?(?:id=[a-z0-9_-]{1,34}|contentid=[0-9]{5,24}|love=freedom))?',u,re.I|re.ASCII):return False
+    if len(u)>420 or not re.fullmatch(r'https?://[a-zA-Z0-9.:\[\]-]+/[\w./~+-]+\.m3u8(?:\?(?:id=[a-z0-9_-]{1,34}|contentid=[0-9]{5,24}|cdn=bestzb|love=freedom))?',u,re.I|re.ASCII):return False
     if re.search(r'/(?:vod|radio|audio|rtp|udp|tsfile|newlive|play|so/tool)/|\.kwimgs|\.cnr\.cn|\.xmcdn|\.huya|\.php|/zqpd|/163189|/cctv[48]k|[a-z0-9]{48,}',u,re.I):return False
     try:
         r=urllib.parse.urlsplit(u)
@@ -85,18 +99,23 @@ def canonical(u):
 
 def parse(text,local=False,strict=False):
     title,group,default='','','上海' if local else ''
+    alt=''
     result=set()
     for raw in text.splitlines():
         line=raw.strip().lstrip('\ufeff')
         if not line or len(line)>4096:continue
         if line.startswith('#EXTINF:'):
             title=line.rpartition(',')[2].strip()
+            attr=re.search(r'\btvg-name="([^"]{1,100})"',line,re.I)
+            alt=attr[1] if attr else ''
+            if not title:title=alt
             group='上海' if re.search(r'group-title="[^"]*上海',line) or local else ''
             continue
         if line.startswith('#'):
-            if line.startswith(('#DISABLED','#EXT-X-')):title=''
+            if line.startswith(('#DISABLED','#EXT-X-')):title=alt=''
             continue
         if not title:
+            alt=''
             title,sep,line=line.partition(',')
             group=default
             if not sep or line.startswith('#genre#'):
@@ -109,6 +128,9 @@ def parse(text,local=False,strict=False):
             if not clean(u):continue
             u=canonical(u)
             n=channel(title,'' if strict else group,u)
+            if alt and alt!=title:
+                tag=channel(alt,'' if strict else group,u)
+                if n and tag and tag!=n:continue
             if n in (22,23) and re.search(r'/(?:ipv6-)?(?:xin-wen-zong-he|du-shi)(?:-|\.m3u8)',u,re.I):continue
             if n in IDS: result.add((n,u))
         title=''
@@ -153,7 +175,7 @@ def valid_repo(name,ref):
 
 def valid_file(path):
     return (isinstance(path,str) and len(path)<=165
-            and re.fullmatch(r'[\w+ /().-]+\.(?:m3u8?|txt)',path,re.I)
+            and re.fullmatch(r'[\w+ /().（）【】\-]+\.(?:m3u8?|txt)',path,re.I)
             and not any(not p or p in ('.','..') for p in path.split('/'))
             and not re.search('组播|酒店|扫描|密码|订阅接口|模板|广播|白名单|黑名单|回看|logo|alias|config|demo|test|password|secret|proxy|rtp|udpxy|fofa|multicast|example|README|backup|history|snapshot',path,re.I))
 
@@ -171,9 +193,9 @@ def community_specs(data):
         if len(output)>=24:break
     return output
 
-def discover(turn,prior=()):
+def discover(turn,prior=(),terms=None):
     # Rotate terms every two hours. One anonymous search and at most six public file trees.
-    words=('IPTV 上海','直播源 上海','IPTV 地方台','直播源 自动更新','IPTV 中文','上海电视 直播')
+    words=terms or ('IPTV 上海','直播源 上海','IPTV 地方台','直播源 自动更新','IPTV 中文','上海电视 直播')
     params=urllib.parse.urlencode(dict(q=words[turn%len(words)]+' in:name,description,readme stars:>=2 fork:false archived:false',
                                       sort='updated',order='desc',per_page=30))
     try:repos=json.loads(public_text('https://api.github.com/search/repositories?'+params,500000)).get('items',[])
@@ -192,7 +214,7 @@ def discover(turn,prior=()):
             def order(p):
                 return (not re.search('上海|shanghai|shcmcc',p,re.I),not re.search('直播|iptv|result|live|output|地方',p,re.I),
                         not p.endswith(('.m3u','.m3u8')),len(p),p)
-            return [[name,ref,p] for p in sorted(paths,key=order)[:2] if re.search('上海|shanghai|shcmcc|直播|iptv|result|live|地方|output|\.m3u',p,re.I)]
+            return [[name,ref,p] for p in sorted(paths,key=order)[:2] if re.search(r'上海|shanghai|shcmcc|直播|iptv|result|live|地方|output|\.m3u|新闻综合|五星体育|新纪实|东方卫视|财经',p,re.I)]
         except Exception:return []
     offset=(turn//len(words))*6%max(1,len(choices))
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
@@ -230,13 +252,13 @@ def load_old(file):
         key,_,u=row.partition('\t')
         if key.isdigit() and int(key) in IDS and clean(u):out.append((int(key),u))
     return out
-def recent_shanghai(path):
+def recent_verified(path):
     """Keep tested backups during brief upstream omissions, never keep indefinite stale URLs."""
     if not path.is_file():return set()
     keep=set()
     for row in path.read_text('utf8').splitlines():
         f=row.split('\t')
-        if len(f)==6 and f[0].isdigit() and 21<=int(f[0])<=33 and f[2].isdigit() and (int(f[2])>0 or f[5]=='1'):
+        if len(f)==6 and f[0].isdigit() and int(f[0]) in IDS and f[5]=='1':
             keep.add((int(f[0]),f[1]))
     return keep
 def family(u):
@@ -286,10 +308,10 @@ def merge(sources,old,good=(),turn=None):
     for n in IDS:
         retained=[u for u in fallback[n] if (n,u) in good][:6]
         urls=list(dict.fromkeys(retained+[u for _,u in sorted(by[n])]+fallback[n][:max(0,10-len(by[n]))]))
-        if 21<=n<=33:
-            limit=112 if n in (22,23) else 66
-            chosen=retained+diversified([u for u in urls if u not in retained],limit-len(retained),turn)
-        else:chosen=diversified(urls,26 if n<=20 else 12,0)
+        limit=112 if n in (22,23) else 66 if 21<=n<=33 else 26 if n<=20 else 12
+        # Keep some established choices available while new addresses await validation.
+        reserve=list(dict.fromkeys(retained+fallback[n]))[:min(8,limit-3)]
+        chosen=reserve+diversified([u for u in urls if u not in reserve],limit-len(reserve),turn)
         rows.extend((n,u) for u in chosen)
     return rows
 def main():
@@ -304,7 +326,7 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         results=list(pool.map(lambda i:read_source(i,args.samples),range(len(PROVIDERS))))
     available=sum(bool(r) for r in results)
-    output=merge(results,previous,recent_shanghai(args.out/'health.tsv'))
+    output=merge(results,previous,recent_verified(args.out/'health.tsv'))
     fresh=len(set(n for r in results for n,u in r))
     counts={n:sum(k==n for k,u in output) for n in IDS}
     print('Parsed', [len(r) for r in results])

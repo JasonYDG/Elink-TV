@@ -294,9 +294,9 @@
 12	http://ott.mobaibox.com/PLTV/3/224/3221227637/index.m3u8
 12	http://ottrrs.hl.chinamobile.com/PLTV/88888888/224/3221225731/index.m3u8
 12	https://pi.0472.org/hls/cctv12.m3u8
+13	http://59.172.112.202:8000/hls/13/index.m3u8
 13	http://192.151.150.154/live/cctv13hd.m3u8
 13	http://74.91.26.218:82/live/cctv13hd.m3u8
-13	http://59.172.112.202:8000/hls/13/index.m3u8
 13	http://ali-m-l.cztv.com/channels/lantian/channel21/1080p.m3u8
 13	https://event.pull.hebtv.com/jishi/cp1.m3u8
 13	https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-13-HQ/G_CCTV-13-HQ.m3u8
@@ -445,12 +445,11 @@
 19	https://cctvcnch5ca.v.wscdns.com/live/cctveurope_2/index.m3u8?contentid=2820180516001
 20	https://cctvbsh5ca.v.live.baishancdnx.cn/live/cctvamerica_2/index.m3u8?contentid=2820180516001
 20	https://cctvcnch5ca.v.wscdns.com/live/cctvamerica_2/index.m3u8
+21	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=dfwshd
 21	http://59.172.112.202:8000/hls/21/index.m3u8
 21	http://27.129.145.110:4433/hls/40/index.m3u8
-21	http://222.90.21.30:9901/hls/20/index.m3u8
 21	http://by4.nty.tv189.cn/live/tm-xpdfws-4000k.m3u8
 21	https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_DONGFANG-HQ/G_DONGFANG-HQ.m3u8
-21	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=dfwshd
 21	http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_DONGFANG-HQ/G_DONGFANG-HQ.m3u8
 21	http://192.187.124.34:81/live/dfws4k.m3u8
 21	http://bp-resource-dfl.bestv.cn/155/3/video.m3u8
@@ -481,6 +480,7 @@
 21	http://39.134.115.163:8080/PLTV/88888910/224/3221225658/index.m3u8
 21	http://ottrrs.hl.chinamobile.com/PLTV/88888888/224/3221225735/index.m3u8
 21	http://112.27.235.94:8000/hls/28/index.m3u8
+22	http://107.150.60.122/live/shxwhd.m3u8
 22	http://204.12.221.218:8181/3m1080p/shxwhd.m3u8
 22	http://192.151.150.154/live/shxwhd.m3u8
 22	http://[2409:8087:1e03:21::42]:6610/cms001/ch00000090990000001014/index.m3u8
@@ -870,7 +870,6 @@
 32	http://[2409:8087:74f1:21::8]/PLTV/88888888/224/3221226691/1.m3u8
 32	http://huaweicdn.hb.chinamobile.com/PLTV/88888888/224/3221225793/1.m3u8
 33	http://204.12.221.218:8181/3m1080p/dfcj.m3u8
-33	http://192.151.150.154/live/dfcj.m3u8
 33	http://69.30.245.50/live/dfcj.m3u8
 33	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=dfcj
 33	http://iptvrr2.sh.chinamobile.com:6060/cms001/ch00000090990000001318/index.m3u8
