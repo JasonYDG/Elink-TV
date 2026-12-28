@@ -282,7 +282,6 @@
 13	http://59.172.112.202:8000/hls/13/index.m3u8
 13	http://74.91.26.218:82/live/cctv13hd.m3u8
 13	https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_CCTV-13-HQ/G_CCTV-13-HQ.m3u8
-13	http://192.151.150.154/live/cctv13hd.m3u8
 13	https://event.pull.hebtv.com/jishi/cp1.m3u8
 13	http://[2409:8087:8:21::18]:6610/otttv.bj.chinamobile.com/PLTV/88888888/224/3221226316/1.m3u8
 13	http://[2409:8087:1e03:21::42]:6610/cms001/ch00000090990000001328/index.m3u8?love=freedom
@@ -422,8 +421,8 @@
 19	https://cctvcnch5ca.v.wscdns.com/live/cctveurope_2/index.m3u8?contentid=2820180516001
 20	https://cctvbsh5ca.v.live.baishancdnx.cn/live/cctvamerica_2/index.m3u8?contentid=2820180516001
 20	https://cctvcnch5ca.v.wscdns.com/live/cctvamerica_2/index.m3u8
-21	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=dfwshd
 21	http://59.172.112.202:8000/hls/21/index.m3u8
+21	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=dfwshd
 21	http://by4.nty.tv189.cn/live/tm-xpdfws-4000k.m3u8
 21	https://shangyan-livod-cdn.cmsrict.com/gitv_live/G_DONGFANG-HQ/G_DONGFANG-HQ.m3u8
 21	http://shangyan-livod-cdn.cmsrict.com/gitv_live/G_DONGFANG-HQ/G_DONGFANG-HQ.m3u8
@@ -445,7 +444,6 @@
 21	http://39.134.115.163:8080/PLTV/88888910/224/3221225658/index.m3u8
 21	http://ottrrs.hl.chinamobile.com/PLTV/88888888/224/3221225735/index.m3u8
 21	http://112.27.235.94:8000/hls/28/index.m3u8
-22	http://107.150.60.122/live/shxwhd.m3u8
 22	http://204.12.221.218:8181/3m1080p/shxwhd.m3u8
 22	http://192.151.150.154/live/shxwhd.m3u8
 22	http://[2409:8087:1e03:21::42]:6610/cms001/ch00000090990000001014/index.m3u8
@@ -519,7 +517,6 @@
 24	http://192.151.150.154/live/dycjhd.m3u8
 24	http://204.12.221.218:8181/3m1080p/dycjhd.m3u8
 24	http://63.141.230.178:82/gslb/zbdq5.m3u8?id=dycjhd
-24	http://107.150.60.122/live/dycjhd.m3u8
 24	http://223.109.53.49/liveplay-kk.rtxapp.com/live/program/live/dycjhd/4000000/mnf.m3u8
 24	http://huaweicdn.hb.chinamobile.com/PLTV/88888888/224/3221225891/2.m3u8
 24	http://[2409:8087:1e02:20::2b]/PLTV/11/224/3221225737/index.m3u8
