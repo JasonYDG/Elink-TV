@@ -16,3 +16,24 @@ jobs:
       - name: Grant runner access to KVM
         run: sudo setfacl -m u:$(whoami):rw /dev/kvm
       - run: bash smoke.sh
+  corresponding-source:
+    if: github.repository == 'JasonYDG/Elink-TV'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the unmodified corresponding sources available next to the library
+        run: |
+          mkdir -p source
+          curl -fsSL --retry 3 'https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/64f08760e20e4b48b5278f1cc1f8829f3c198f5c' -o source/FFmpeg-6.1.7.tar.gz
+          curl -fsSL --retry 3 'https://raw.githubusercontent.com/androidx/media/c35a9d62baec57118ea898e271ac66819399649b/libraries/decoder_ffmpeg/src/main/jni/ffmpeg_jni.cc' -o source/ffmpeg_jni.cc
+          sha256sum source/FFmpeg-6.1.7.tar.gz source/ffmpeg_jni.cc > source/SHA256SUMS
+          git add source
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m 'Include FFmpeg 6.1.7 corresponding source and JNI wrapper [skip ci]'
+            git push origin HEAD:refs/heads/build/media3-audio-190
+          fi

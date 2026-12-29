@@ -12,7 +12,13 @@ sdk="$ANDROID_HOME"
 export PATH="$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$sdk/emulator:$PATH"
 image="system-images;android-30;default;x86_64"
 sdkmanager "$image" "platforms;android-36" "build-tools;35.0.0" >/dev/null
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd --name audio -k "$image" --force
+avdmanager list avd
+find "$HOME/.android" "$HOME/.config" -name 'audio.ini' -print
+emulator -list-avds
 emulator -avd audio -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 >emu.log 2>&1 &
 emulator_pid=$!
 trap 'kill "$emulator_pid" || true' EXIT
@@ -71,7 +77,7 @@ for i in {1..120}; do
   if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
   sleep 2
 done
-adb shell input keyevent 82
+adb shell input keyevent 82 || { tail -80 emu.log; exit 1; }
 adb reverse tcp:9123 tcp:9123
 adb install -r test.apk
 failed=0
