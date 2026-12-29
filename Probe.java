@@ -32,7 +32,6 @@ public class Probe extends Activity implements SurfaceHolder.Callback,Player.Lis
   public void surfaceChanged(SurfaceHolder h,int f,int w,int v){}
   public void surfaceCreated(SurfaceHolder h){
     Log.i("AVTest","lib path "+getApplicationInfo().nativeLibraryDir+" "+Arrays.toString(new java.io.File(getApplicationInfo().nativeLibraryDir).list()));
-    try{System.loadLibrary("ffmpegJNI");}catch(UnsatisfiedLinkError bad){Log.e("AVTest","load",bad);}
     Log.i("AVTest","ffmpeg: "+FfmpegLibrary.getVersion());
     if(!FfmpegLibrary.supportsFormat(MimeTypes.AUDIO_MPEG_L2))throw new AssertionError("mp2");
     DefaultRenderersFactory factory=new DefaultRenderersFactory(this){

@@ -47,6 +47,7 @@ cat > test.pro <<'RULES'
 -dontoptimize
 -keep public class media.smoke.Probe { *; }
 -keep class androidx.media3.decoder.ffmpeg.** { *; }
+-keep class androidx.media3.decoder.SimpleDecoderOutputBuffer { *; }
 -keep class androidx.media3.exoplayer.hls.HlsMediaSource$Factory { public <init>(...); }
 -dontwarn androidx.annotation.**
 -dontwarn kotlin.annotations.jvm.**
@@ -90,7 +91,7 @@ for codec in mp2 aac ac3 eac3; do
   adb shell am start -S -n media.smoke/.Probe --es codec "$codec"
   for i in {1..30}; do
     sleep 1
-    adb logcat -d AVTest:I LibraryLoader:V AndroidRuntime:E '*:S' > probe.log
+    adb logcat -d AVTest:I ffmpegJNI:V LibraryLoader:V AndroidRuntime:E '*:S' > probe.log
     if grep -Eq 'PASS |FAIL |FATAL EXCEPTION' probe.log; then break; fi
   done
   cat probe.log
