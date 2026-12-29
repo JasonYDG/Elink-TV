@@ -48,7 +48,13 @@ public class Probe extends Activity implements SurfaceHolder.Callback,Player.Lis
     player.setVideoSurface(h.getSurface());
     player.addListener(this); player.addAnalyticsListener(this);
     player.setMediaItem(MediaItem.fromUri("http://127.0.0.1:9123/"+codec+"/index.m3u8"));
-    player.prepare();player.play();
+    player.prepare();
+    if(codec.equals("live"))new Handler(getMainLooper()).postDelayed(()->{
+        DecoderCounters count=player.getVideoDecoderCounters();
+        int n=count==null?0:count.renderedOutputBufferCount;
+        boolean passed=n>=850&&samples>3200000&&first&&peak>300&&sink&&ff&&player.isPlaying();
+        Log.i("AVTest",(passed?"PASS ":"FAIL ")+"live frames="+n+" samples="+samples+" peak="+peak+" advance="+sink+" ffmpeg="+ff);
+      },44000);
   }
   public void flush(int rate,int channels,int enc){Log.i("AVTest","PCM "+rate+"Hz channels="+channels+" encoding="+enc);}
   public void handleBuffer(ByteBuffer bytes){
@@ -64,6 +70,10 @@ public class Probe extends Activity implements SurfaceHolder.Callback,Player.Lis
   public void onRenderedFirstFrame(){first=true;}
   public void onPlayerError(PlaybackException e){Log.e("AVTest","FAIL "+codec,e);}
   public void onPlaybackStateChanged(int state){
+    if(state==Player.STATE_READY&&!player.getPlayWhenReady()){
+      if(!player.getCurrentTracks().isTypeSelected(C.TRACK_TYPE_VIDEO))throw new AssertionError("no video");
+      player.play();
+    }
     if(state!=Player.STATE_ENDED)return;
     DecoderCounters c=player.getVideoDecoderCounters();
     int frames=c==null?0:c.renderedOutputBufferCount;
