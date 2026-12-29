@@ -62,7 +62,9 @@ javac --release 8 -g:none -classpath "$api:*" -d classes *.java "$root/Probe.jav
 jar cf probe.jar -C classes .
 java -cp "$tools/lib/d8.jar" com.android.tools.r8.R8 --release --lib "$api" --min-api 19 --pg-conf test.pro --output dex *.jar
 "$tools/aapt2" link -I "$api" --manifest AndroidManifest.xml -o plain.apk
-jar uf plain.apk -C dex classes.dex lib/x86_64/libffmpegJNI.so
+jar uf plain.apk -C dex classes.dex -C . lib
+unzip -lv plain.apk | grep libffmpeg
+"$tools/aapt" dump badging plain.apk | grep native-code
 "$tools/zipalign" -P 16 4 plain.apk aligned.apk
 keytool -genkeypair -keystore test.p12 -storepass android -alias test -dname CN=test -keyalg RSA -validity 1
 "$tools/apksigner" sign --ks test.p12 --ks-pass pass:android --out test.apk aligned.apk
@@ -79,14 +81,16 @@ for i in {1..120}; do
 done
 adb shell input keyevent 82 || { tail -80 emu.log; exit 1; }
 adb reverse tcp:9123 tcp:9123
-adb install -r test.apk
+adb shell getprop ro.product.cpu.abilist
+adb install --no-streaming -r test.apk
+adb shell dumpsys package media.smoke | grep -Ei 'path=|native|ABI|flags=' | head -32 || true
 failed=0
 for codec in mp2 aac ac3 eac3; do
   adb logcat -c
   adb shell am start -S -n media.smoke/.Probe --es codec "$codec"
   for i in {1..30}; do
     sleep 1
-    adb logcat -d AVTest:I AndroidRuntime:E '*:S' > probe.log
+    adb logcat -d AVTest:I LibraryLoader:V AndroidRuntime:E '*:S' > probe.log
     if grep -Eq 'PASS |FAIL |FATAL EXCEPTION' probe.log; then break; fi
   done
   cat probe.log
