@@ -1,6 +1,6 @@
 # ELINK 电视
 
-[下载 ELINK 电视 1.8.11 授权版](https://raw.githubusercontent.com/JasonYDG/Elink-TV/main/updates/ELINK-TV-1.8.11.apk) · [签名升级清单](updates/latest.txt)
+[下载 ELINK 电视 1.9.0 授权版](https://raw.githubusercontent.com/JasonYDG/Elink-TV/main/updates/ELINK-TV-1.9.0.apk) · [签名升级清单](updates/latest.txt)
 
 适用于支持低功耗蓝牙和 Android 密钥库的安卓电视、盒子和手机，横屏操作。最低系统版本为 Android 4.4，老设备的蓝牙和密钥支持取决于厂商实现。安装包公开下载。播放需要已签发的 1.54 英寸 ELINK-SQ K3 方屏，设备无需登录 GitHub。
 
@@ -9,12 +9,16 @@
 3. 前台播放时每两小时静默复验，连接失败会显示告警并重试，当前播放继续。重新打开应用时需再次验证。
 4. 在设置里可单独「手动更新播放源」或「检查软件升级」。软件每天自动检查，下载更新前验证方屏，下载后校验安装包和签名，最后按安卓提示安装。
 
-## 1.8.11 更新说明
+## 1.9.0 更新说明
 
-- 更新桌面图标和 Android TV 横幅。红底米白色 E 的上下两笔采用斜切收尾，金色播放键更醒目。
-- 本次保留 1.8.10 的播放逻辑、内置频道与升级验证方式。请使用同一版本分支覆盖安装，保留收藏、设置和本机线路记录。
+- 内置 ExoPlayer 直播内核和系统播放器后备方案。东方卫视等上海频道出现解码中断时，先复核原线路，限制同一线路反复重开。画面还在前进时，短时缓冲不会触发换线。
+- 五星体育优先选择有声线路，检查解码后的声音和音频输出进度。持续无声时先检查备用方案，有画面时尽量保留原画面。
+- 连续流畅播放至少 20 秒后，在本机记住频道的线路和播放器组合。旧版本的收藏和线路评分可保留。
+- Android 5.0 及以上提供精简的 FFmpeg 音频扩展。Android 4.4 保留原有的 MP2 兼容路径。实际效果取决于电视、网络和节目源。
 
-1.8.11 授权版 APK 的 SHA-256 为 `208634c563b27e67cf8a3d3455cb0d9b5444488fe6bf157255f9ba60d844a34f`。
+1.9.0 授权版 APK 的 SHA-256 为 `7285348280221722aa3698a20e1bf29b362a42dc3c21c1be34a1d54b1d5e83cc`。
+
+播放器使用 AndroidX Media3 1.4.1 和 FFmpeg 6.1.7。APK 内附开源许可及声明。FFmpeg 以可替换的共享库提供，适用 LGPL 2.1 或更高版本。[对应源码](https://github.com/JasonYDG/Elink-TV/tree/5114cd66dee7fdb4c9df22e04f997844e301bfbd/source) · [构建脚本](https://github.com/JasonYDG/Elink-TV/blob/5114cd66dee7fdb4c9df22e04f997844e301bfbd/build.sh)
 
 ## 1.8.10 功能回顾
 
