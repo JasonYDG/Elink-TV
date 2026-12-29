@@ -1,0 +1,40 @@
+name: Media3 audio dependencies
+on:
+  push:
+    branches: ['build/media3-audio-190']
+    paths: ['build.sh', '.github/workflows/audio.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio
+          path: outputs/
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: audio
+          path: outputs
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add outputs/dependency.zip.?? outputs/SHA256SUMS outputs/parts.sha256
+          git commit -m "Build LGPL audio-only libraries and Android dependencies [skip ci]"
+          git push origin HEAD:refs/heads/build/media3-audio-190
