@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "updated_utc": "2027-01-01T07:11:29+00:00",
+  "updated_utc": "2027-01-01T16:47:52+00:00",
   "inputs": 107,
   "parsed": 105,
   "channels": 64,
-  "candidates": 745,
+  "candidates": 740,
   "per_channel": {
     "1": 12,
     "2": 9,
     "3": 13,
-    "4": 12,
+    "4": 10,
     "5": 9,
     "6": 8,
     "7": 11,
@@ -22,15 +22,15 @@
     "14": 9,
     "15": 10,
     "16": 13,
-    "17": 11,
-    "18": 18,
+    "17": 10,
+    "18": 17,
     "19": 2,
     "20": 2,
-    "21": 22,
+    "21": 21,
     "22": 33,
     "23": 30,
     "24": 15,
-    "25": 18,
+    "25": 17,
     "26": 20,
     "27": 20,
     "28": 30,
@@ -63,7 +63,7 @@
     "62": 6,
     "63": 8,
     "64": 7,
-    "65": 5,
+    "65": 6,
     "66": 8,
     "67": 5,
     "68": 7,
@@ -73,8 +73,58 @@
   },
   "repositories": 94,
   "parsed_repositories": 93,
-  "shanghai_unique": 1286,
+  "shanghai_unique": 1282,
   "community": [
+    [
+      "Harrywang0117/IPTV",
+      "main",
+      "tvbox/live/BL.m3u"
+    ],
+    [
+      "Harrywang0117/IPTV",
+      "main",
+      "tvbox/live/YY.m3u"
+    ],
+    [
+      "nut7nan/my-tv-sources",
+      "main",
+      "playlists/all.m3u"
+    ],
+    [
+      "nut7nan/my-tv-sources",
+      "main",
+      "playlists/hmt.m3u"
+    ],
+    [
+      "cs3306/IPTV-Sources",
+      "main",
+      "data/output/iptv_collection.m3u"
+    ],
+    [
+      "cs3306/IPTV-Sources",
+      "main",
+      "data/sources/zbds_1780731171_iptv4.m3u"
+    ],
+    [
+      "ArrowBlack123/iptv-live",
+      "main",
+      "cn.m3u"
+    ],
+    [
+      "ArrowBlack123/iptv-live",
+      "main",
+      "mytv.m3u"
+    ],
+    [
+      "youhunwl/TVAPP",
+      "main",
+      "\u7535\u89c6\u76f4\u64ad/\u91779\u76f4\u64ad/\u8bf4\u660e.txt"
+    ],
+    [
+      "youhunwl/TVAPP",
+      "main",
+      "\u7535\u89c6\u76f4\u64ad/mytv-android/\u6b63\u5e38\u7248\u548c\u4f2a\u88c5\u7248\u7684\u533a\u522b.txt"
+    ],
     [
       "longer519/tvbox",
       "main",
@@ -136,62 +186,12 @@
       "live.m3u"
     ],
     [
-      "nut7nan/my-tv-sources",
-      "main",
-      "playlists/all.m3u"
-    ],
-    [
-      "nut7nan/my-tv-sources",
-      "main",
-      "playlists/hmt.m3u"
-    ],
-    [
       "alexyanghx/TV",
       "master",
       "output/result.m3u"
     ],
     [
       "alexyanghx/TV",
-      "master",
-      "output/ipv4/result.m3u"
-    ],
-    [
-      "chendi0207/IPTV",
-      "master",
-      "output/result.m3u"
-    ],
-    [
-      "chendi0207/IPTV",
-      "master",
-      "output/ipv4/result.m3u"
-    ],
-    [
-      "xyzs996/iptv-doctor",
-      "main",
-      "apps/worldcup-tv-guide/public/worldcup-2026-ae-placeholder.m3u"
-    ],
-    [
-      "xyzs996/iptv-doctor",
-      "main",
-      "apps/worldcup-tv-guide/public/worldcup-2026-ar-placeholder.m3u"
-    ],
-    [
-      "QingYan1012/streamtv-sources",
-      "main",
-      "playlists/provinces/shanghai.m3u"
-    ],
-    [
-      "QingYan1012/streamtv-sources",
-      "main",
-      "playlists/provinces/shanghai.txt"
-    ],
-    [
-      "yyyr-otz/iptv-api",
-      "master",
-      "output/result.m3u"
-    ],
-    [
-      "yyyr-otz/iptv-api",
       "master",
       "output/ipv4/result.m3u"
     ]
@@ -200,6 +200,10 @@
     [
       21,
       "http://iptvrr.sh.chinamobile.com:6060/cms001/ch00000090990000001013/index.m3u8"
+    ],
+    [
+      21,
+      "http://107.150.60.122/live/dfwshd.m3u8"
     ],
     [
       21,
@@ -231,10 +235,6 @@
     ],
     [
       21,
-      "http://107.150.60.122/live/dfwshd.m3u8"
-    ],
-    [
-      21,
       "http://ott.js.chinamobile.com/PLTV/3/224/3221227732/index.m3u8"
     ],
     [
@@ -255,27 +255,11 @@
     ],
     [
       21,
-      "http://192.151.150.154/live/dfwshd.m3u8"
-    ],
-    [
-      21,
-      "http://192.187.124.34:81/live/dfws4k.m3u8"
-    ],
-    [
-      21,
-      "http://198.204.228.26/live/dfwshd.m3u8"
-    ],
-    [
-      21,
       "http://60.255.49.202/live/dfwsH265_4000.m3u8"
     ],
     [
       21,
       "http://mqiptv.com:8014/ch/custom58/mqlive.m3u8"
-    ],
-    [
-      21,
-      "http://sagrad.org:8181/3m1080p/dfws.m3u8"
     ],
     [
       21,
@@ -295,83 +279,91 @@
     ],
     [
       21,
-      "http://182.245.29.3:93/127/127.m3u8"
+      "http://39.134.39.39/PLTV/88888888/224/3221226155/index.m3u8"
     ],
     [
       21,
-      "http://183.11.239.36:808/hls/114/index.m3u8"
+      "http://39.135.32.236:6610/PLTV/77777777/224/3221225718/index.m3u8"
     ],
     [
       21,
-      "http://204.12.221.218:8181/3m1080p/dfws.m3u8"
+      "http://[2409:8087:3000:23:0:3:0:110a]:8112/ysten-business/live/HD-8M-1080P-dongfangstv/.m3u8"
     ],
     [
       21,
-      "http://218.12.76.41:2380/c3.cdn.hunancatv.com/live/dfwsHD.m3u8"
+      "http://[2409:8087:2801:20:100::10]/hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221236369/index.m3u8"
     ],
     [
       21,
-      "http://218.206.221.78:90/hls/22/index.m3u8"
+      "http://[2409:8087:2801:20:100::10]/hwltc.tv.cdn.zj.chinamobile.com/PLTV/88888888/224/3221236461/index.m3u8"
     ],
     [
       21,
-      "http://219.151.31.38/liveplay-kk.rtxapp.com/live/program/live/hddfws/4000000/mnf.m3u8"
+      "http://[2409:8087:3869:8021:1001::e5]:6610/PLTV/88888910/224/3221225659/index.m3u8"
     ],
     [
       21,
-      "http://221.0.78.198:1681/hls/10232/index.m3u8"
+      "http://[2409:8087:74f1:21::8]/PLTV/88888888/224/3221226155/1.m3u8"
     ],
     [
       21,
-      "http://222.207.48.30/hls/dfhd.m3u8"
+      "http://[2409:8087:74f1:21::8]/PLTV/88888888/224/3221226735/1.m3u8"
     ],
     [
       21,
-      "http://223.109.123.15/liveplay-kk.rtxapp.com/live/program/live/dfwshd8m/8000000/mnf.m3u8"
+      "http://[2409:8087:5e00:24::1e]:6060/200000001898/460000089800010054/1.m3u8"
     ],
     [
       21,
-      "http://223.109.53.39/liveplay-kk.rtxapp.com/live/program/live/dfwshd8m/8000000/mnf.m3u8"
+      "http://dbiptv.sn.chinamobile.com/PLTV/88888890/224/3221226217/index.m3u8"
     ],
     [
       21,
-      "http://223.110.242.130:6610/cntv/live1/dongfangstv/1.m3u8"
+      "https://iptv.52sf.ga/hls/dfhd.m3u8"
     ],
     [
       21,
-      "http://223.110.251.219:6610/gitv/live1/G_DONGFANG-CQ/G_DONGFANG-CQ/1.m3u8"
+      "https://live3.rxip.sc96655.com/live/dfwsH265_4000.m3u8"
     ],
     [
       21,
-      "http://23.237.228.134/live6/dongnan.m3u8"
+      "https://pi.0472.org/hls/dfws.m3u8"
     ],
     [
       21,
-      "http://39.130.202.114:6610/gitv_live/DFWS-HD/DFWS-HD.m3u8"
+      "https://tv.ygo233.top/proxy/kankanews-1.m3u8"
     ],
     [
       21,
-      "http://39.130.206.213:6410/gitv_live/DFWS-HD/DFWS-HD.m3u8"
+      "http://1.62.64.234/0b926d37065dc656266be75dd9d25565.v.smtcdns.net/t-fjnetv51.live.bestvcdn.com.cn/live/program/live/dfwshd8m/8000000/mnf.m3u8"
     ],
     [
       21,
-      "http://39.134.134.84/otttv.bj.chinamobile.com/TVOD/88888888/224/3221226505/1.m3u8"
+      "http://104.152.209.49:8181/720p/dfws.m3u8"
     ],
     [
       21,
-      "http://39.134.135.124/otttv.bj.chinamobile.com/TVOD/88888888/224/3221226505/1.m3u8"
+      "http://111.2.185.168/fjnetv51.live.bestvcdn.com.cn/D_bestvfreekey-showto_D/live/program/live/dfwshd8m/8000000/mnf.m3u8"
     ],
     [
       21,
-      "http://39.134.87.62/000000001000/5000000010000032246/index.m3u8"
+      "http://113.117.74.17:808/hls/47/index.m3u8"
     ],
     [
       21,
-      "http://39.135.129.165/hwottcdn.ln.chinamobile.com/TVOD/-/224/3221226168/index.m3u8"
+      "http://116.162.6.192/1.v.smtcdns.net/4309-tx.otvstream.otvcloud.com/otv/skcc/live/channel26/index.m3u8"
     ],
     [
       21,
-      "http://39.135.34.142:8080/000000001000/1000000001000030202/1.m3u8"
+      "http://117.161.12.124/live/program/live/dfwshd8m/8000000/mnf.m3u8"
+    ],
+    [
+      21,
+      "http://117.169.124.149:8080/live/HD-8000k-1080P-dongfangstv/index.m3u8"
+    ],
+    [
+      21,
+      "http://117.169.72.6:8080/ysten-businessmobile/live/hddongfangstv/1.m3u8"
     ],
     [
       22,
@@ -452,6 +444,10 @@
     [
       22,
       "https://pi.0472.org/hls/shxwzh.m3u8"
+    ],
+    [
+      22,
+      "https://stream1.freetv.fun/ipv6-shang-hai-xin-wen-zong-he-2.m3u8"
     ],
     [
       22,
@@ -564,10 +560,6 @@
     [
       22,
       "http://iptvrr1.sh.chinamobile.com:6060/cms001/ch00000090990000001014/index.m3u8"
-    ],
-    [
-      22,
-      "https://stream1.freetv.fun/ipv6-shang-hai-xin-wen-zong-he-2.m3u8"
     ],
     [
       22,
@@ -692,10 +684,6 @@
     [
       23,
       "http://180.97.247.27:8088/liveplay-kk.rtxapp.com/live/program/live/dshd8m/8000000/mnf.m3u8"
-    ],
-    [
-      23,
-      "http://63.141.230.178:82/gslb/zbdq5.m3u8?id=shylhd"
     ],
     [
       23,
@@ -931,10 +919,6 @@
     ],
     [
       24,
-      "http://107.150.60.122/live/dycjhd.m3u8"
-    ],
-    [
-      24,
       "http://shbu.live.bestvcdn.com.cn:8080/live/program/live/dycjhd/4000000/mnf.m3u8"
     ],
     [
@@ -983,10 +967,6 @@
     ],
     [
       24,
-      "http://63.141.230.178:82/gslb/zbdq5.m3u8?id=dycjhd"
-    ],
-    [
-      24,
       "http://yc.myds.me:35455/itv/5000000010000027146.m3u8?cdn=bestzb"
     ],
     [
@@ -1015,7 +995,15 @@
     ],
     [
       24,
+      "http://1.62.64.234/1142f717c2e0326d526ab914ec68dd30.v.smtcdns.net/t-fjnetv51.live.bestvcdn.com.cn/live/program/live/dycjhd8m/8000000/mnf.m3u8"
+    ],
+    [
+      24,
       "http://111.2.185.168/fjnetv51.live.bestvcdn.com.cn/D_bestvfreekey-showto_D/live/program/live/dycjhd8m/8000000/mnf.m3u8"
+    ],
+    [
+      24,
+      "http://116.162.6.192/1.v.smtcdns.net/hljbuv52.live.bestvcdn.com.cn/liveplay-kk.rtxapp.com/live/program/live/dycjhd8m/8000000/mnf.m3u8"
     ],
     [
       24,
@@ -1044,38 +1032,6 @@
     [
       24,
       "http://223.109.114.45/liveplay-kk.rtxapp.com/live/program/live/dycjhd/4000000/mnf.m3u8"
-    ],
-    [
-      24,
-      "http://223.109.123.15/liveplay-kk.rtxapp.com/live/program/live/dycjhd8m/8000000/mnf.m3u8"
-    ],
-    [
-      24,
-      "http://223.109.53.49/liveplay-kk.rtxapp.com/live/program/live/dycjhd/4000000/mnf.m3u8"
-    ],
-    [
-      24,
-      "http://223.111.195.58/keonline.shanghai.liveplay.qq.com/live/program/live/dycjhd/4000000/mnf.m3u8"
-    ],
-    [
-      24,
-      "http://39.134.87.62/000000001000/5000000010000027146/index.m3u8"
-    ],
-    [
-      24,
-      "http://dbiptv.sn.chinamobile.com/TVOD/88888888/224/3221226966/1.m3u8"
-    ],
-    [
-      24,
-      "http://iptv.tvfix.org/hls/shdycjhd.m3u8"
-    ],
-    [
-      24,
-      "http://itv.uat.news/TVOD/5000000010000027146/bestzb/index.m3u8"
-    ],
-    [
-      24,
-      "http://kxrj.site:35455/itv/5000000010000027146.m3u8?cdn=bestzb"
     ],
     [
       24,
@@ -1130,12 +1086,44 @@
       "http://[2409:8087:74f1:21::8]/PLTV/88888888/224/3221226172/1.m3u8"
     ],
     [
+      24,
+      "http://iptvrr1.sh.chinamobile.com:6060/cms001/ch00000090990000001048/index.m3u8"
+    ],
+    [
+      24,
+      "http://w1.livecache.yicai.com/hls/live/CBN_sd/live.m3u8"
+    ],
+    [
+      24,
+      "http://w1live.livecdn.yicai.com/live/cbn.m3u8"
+    ],
+    [
+      24,
+      "https://stream1.freetv.fun/di-yi-cai-jing-2.m3u8"
+    ],
+    [
+      24,
+      "https://stream1.freetv.fun/di-yi-cai-jing-3.m3u8"
+    ],
+    [
+      24,
+      "https://stream1.freetv.fun/di-yi-cai-jing-5.m3u8"
+    ],
+    [
+      24,
+      "http://39.134.39.39/PLTV/88888888/224/3221226172/index.m3u8"
+    ],
+    [
       25,
       "http://shbu.live.bestvcdn.com.cn:8080/live/program/live/ssty/4000000/mnf.m3u8"
     ],
     [
       25,
       "http://223.110.245.147/ott.js.chinamobile.com/PLTV/3/224/3221226799/index.m3u8"
+    ],
+    [
+      25,
+      "http://chinanet.live.bestvcdn.com.cn/live/program/Dbst.mobile.live.bestvcdn.com.cnD/_MH_keyM_H_/live/ssty/4000000/mnf.m3u8"
     ],
     [
       25,
@@ -1148,10 +1136,6 @@
     [
       25,
       "http://112.132.209.46/liveplay-kk.rtxapp.com/live/program/live/ssty/4000000/mnf.m3u8"
-    ],
-    [
-      25,
-      "http://112.25.48.69/live/program/live/ssty/4000000/mnf.m3u8"
     ],
     [
       25,
@@ -1171,7 +1155,7 @@
     ],
     [
       25,
-      "http://219.151.31.43/liveplay-kk.rtxapp.com/live/program/live/ssty/4000000/mnf.m3u8"
+      "http://198.204.228.26/live/wxtyhd.m3u8"
     ],
     [
       25,
@@ -1223,10 +1207,6 @@
     ],
     [
       25,
-      "http://198.204.228.26/live/wxtyhd.m3u8"
-    ],
-    [
-      25,
       "http://223.109.114.45/liveplay-kk.rtxapp.com/live/program/live/ssty/4000000/mnf.m3u8"
     ],
     [
@@ -1240,6 +1220,50 @@
     [
       25,
       "http://223.111.195.58/keonline.shanghai.liveplay.qq.com/live/program/live/ssty/4000000/mnf.m3u8"
+    ],
+    [
+      25,
+      "http://39.134.165.130:6610/000000001000/5000000010000017540/index.m3u8"
+    ],
+    [
+      25,
+      "http://63.141.230.178:82/gslb/zbdq5.m3u8?id=wxtyhd"
+    ],
+    [
+      25,
+      "http://itv.uat.news/TVOD/5000000010000017540/bestzb/index.m3u8"
+    ],
+    [
+      25,
+      "http://kxrj.site:35455/itv/5000000010000017540.m3u8?cdn=bestzb"
+    ],
+    [
+      25,
+      "http://live.tvfix.org/hls/wxtyhd.m3u8"
+    ],
+    [
+      25,
+      "http://liveplay-kk.rtxapp.com/live/program/live/ssty/4000000/mnf.m3u8"
+    ],
+    [
+      25,
+      "http://111.26.225.22/PLTV/2/224/3221225857/index.m3u8"
+    ],
+    [
+      25,
+      "http://111.48.34.235/wh7f454c46tw224879224_2084140391/huaweicdn.hb.chinamobile.com/PLTV/2510088/224/3221225772/3.m3u8"
+    ],
+    [
+      25,
+      "http://117.156.28.21/PLTV/88888888/224/3221225603/index.m3u8"
+    ],
+    [
+      25,
+      "http://183.207.248.35/PLTV/2/224/3221226799/index.m3u8"
+    ],
+    [
+      25,
+      "http://183.207.249.7/PLTV/2/224/3221225962/index.m3u8"
     ],
     [
       25,
@@ -1279,47 +1303,7 @@
     ],
     [
       25,
-      "http://chinanet.live.bestvcdn.com.cn/live/program/Dbst.mobile.live.bestvcdn.com.cnD/_MH_keyM_H_/live/ssty/4000000/mnf.m3u8"
-    ],
-    [
-      25,
-      "https://stream1.freetv.fun/ipv6-wu-xing-ti-yu-6.m3u8"
-    ],
-    [
-      25,
-      "https://stream1.freetv.fun/wu-xing-ti-yu-10.m3u8"
-    ],
-    [
-      25,
-      "https://stream1.freetv.fun/wu-xing-ti-yu-2.m3u8"
-    ],
-    [
-      25,
-      "https://stream1.freetv.fun/wu-xing-ti-yu-3.m3u8"
-    ],
-    [
-      25,
-      "https://stream1.freetv.fun/wu-xing-ti-yu-4.m3u8"
-    ],
-    [
-      25,
-      "https://stream1.freetv.fun/wu-xing-ti-yu-7.m3u8"
-    ],
-    [
-      25,
-      "https://stream1.freetv.fun/wu-xing-ti-yu-9.m3u8"
-    ],
-    [
-      25,
-      "http://111.40.196.33:443/PLTV/88888888/224/3221225503/1.m3u8"
-    ],
-    [
-      25,
-      "http://huaweicdn.hb.chinamobile.com/PLTV/88888888/224/3221225772/3.m3u8"
-    ],
-    [
-      25,
-      "https://stream1.freetv.fun/ipv6-wu-xing-ti-yu-1.m3u8"
+      "http://112.25.48.69/live/program/live/ssty/4000000/mnf.m3u8"
     ],
     [
       26,
@@ -1352,6 +1336,10 @@
     [
       26,
       "http://180.97.247.27:8088/liveplay-kk.rtxapp.com/live/program/live/dfyshd8m/8000000/mnf.m3u8"
+    ],
+    [
+      26,
+      "http://63.141.230.178:82/gslb/zbdq5.m3u8?id=shdsjhd"
     ],
     [
       26,
@@ -1395,6 +1383,10 @@
     ],
     [
       26,
+      "http://219.151.31.43/liveplay-kk.rtxapp.com/live/program/live/dsjpdhd/4000000/mnf.m3u8"
+    ],
+    [
+      26,
       "http://223.109.123.15/liveplay-kk.rtxapp.com/live/program/live/dfyshd8m/8000000/mnf.m3u8"
     ],
     [
@@ -1416,30 +1408,6 @@
     [
       26,
       "http://kxrj.site:35455/itv/5000000010000032212.m3u8?cdn=bestzb"
-    ],
-    [
-      26,
-      "http://live.tvfix.org/hls/shdfyshd.m3u8"
-    ],
-    [
-      26,
-      "http://117.156.28.21/PLTV/88888888/224/3221225654/index.m3u8"
-    ],
-    [
-      26,
-      "http://39.134.168.76/PLTV/1/224/3221225612/index.m3u8"
-    ],
-    [
-      26,
-      "http://39.135.248.150/hwcdntest.hb.chinamobile.com/PLTV/88888888/224/3221225970/3.m3u8"
-    ],
-    [
-      26,
-      "http://[2409:8087:1e02:20::1a]/000000001000/5000000010000032212/index.m3u8"
-    ],
-    [
-      26,
-      "http://[2409:8087:1e04:21::102]:6060/cms001/ch00000090990000001016/1.m3u8"
     ],
     [
       26,
@@ -1500,6 +1468,26 @@
     [
       26,
       "https://stream1.freetv.fun/dong-fang-ying-shi-6.m3u8"
+    ],
+    [
+      26,
+      "https://stream1.freetv.fun/dong-fang-ying-shi-8.m3u8"
+    ],
+    [
+      26,
+      "https://stream1.freetv.fun/ipv6-dong-fang-ying-shi-13.m3u8"
+    ],
+    [
+      26,
+      "https://stream1.freetv.fun/ipv6-dong-fang-ying-shi-4.m3u8"
+    ],
+    [
+      26,
+      "https://stream1.freetv.fun/ipv6-dong-fang-ying-shi-8.m3u8"
+    ],
+    [
+      26,
+      "https://stream1.freetv.fun/ipv6-dong-fang-ying-shi-9.m3u8"
     ],
     [
       27,
@@ -1607,6 +1595,26 @@
     ],
     [
       27,
+      "http://ottrrs.hl.chinamobile.com/TVOD/88888888/224/3221225738/index.m3u8"
+    ],
+    [
+      27,
+      "http://39.134.65.162/PLTV/88888888/224/3221225673/1.m3u8"
+    ],
+    [
+      27,
+      "http://39.134.65.166/PLTV/88888888/224/3221225673/1.m3u8"
+    ],
+    [
+      27,
+      "http://[2409:8087:1e03:21::36]:6610/cms001/ch00000090990000001019/index.m3u8?love=freedom"
+    ],
+    [
+      27,
+      "http://[2409:8087:1e03:21::42]:6610/cms001/ch00000090990000001019/index.m3u8"
+    ],
+    [
+      27,
       "http://[2409:8087:1e03:21::42]:6610/cms001/ch00000090990000001019/index.m3u8?love=freedom"
     ],
     [
@@ -1664,26 +1672,6 @@
     [
       27,
       "http://[2409:8087:74f1:21::8]/PLTV/88888888/224/3221226174/1.m3u8"
-    ],
-    [
-      27,
-      "http://223.109.53.49/liveplay-kk.rtxapp.com/live/program/live/jspdhd/4000000/mnf.m3u8"
-    ],
-    [
-      27,
-      "http://223.111.195.58/keonline.shanghai.liveplay.qq.com/live/program/live/jspdhd/4000000/mnf.m3u8"
-    ],
-    [
-      27,
-      "http://39.130.206.213:6410/gitv_live/G_SHANGHAIJS-HD/G_SHANGHAIJS-HD.m3u8"
-    ],
-    [
-      27,
-      "http://39.134.87.62/000000001000/5000000001000021713/index.m3u8"
-    ],
-    [
-      27,
-      "http://58.211.84.24/liveplay-kk.rtxapp.com/live/program/live/jspdhd/2300000/mnf.m3u8"
     ],
     [
       28,
@@ -1823,10 +1811,6 @@
     ],
     [
       29,
-      "http://198.204.228.26/live/xdkthd.m3u8"
-    ],
-    [
-      29,
       "http://219.151.31.38/liveplay-kk.rtxapp.com/live/program/live/hhxdhd/4000000/mnf.m3u8"
     ],
     [
@@ -1836,14 +1820,6 @@
     [
       29,
       "http://223.109.53.49/liveplay-kk.rtxapp.com/live/program/live/hhxd8m/8000000/mnf.m3u8"
-    ],
-    [
-      29,
-      "http://39.135.138.59:18890/PLTV/88888910/224/3221225720/index.m3u8"
-    ],
-    [
-      29,
-      "http://[2409:8087:1e02:20::1a]/000000001000/5000000011000031123/index.m3u8"
     ],
     [
       29,
@@ -1912,6 +1888,18 @@
     [
       29,
       "http://liveplay-kk.rtxapp.com/live/program/live/hhxdhd/4000000/mnf.m3u8"
+    ],
+    [
+      29,
+      "http://[2409:8087:1a0b:df::4001]/ottrrs.hl.chinamobile.com/PLTV/88888888/224/3221225657/index.m3u8"
+    ],
+    [
+      29,
+      "https://zby.130519.xyz/PLTV/11/224/3221226175/index.m3u8"
+    ],
+    [
+      29,
+      "http://111.20.41.252/dbiptv.sn.chinamobile.com/PLTV/88888888/224/3221226213/1.m3u8"
     ],
     [
       30,
@@ -2007,15 +1995,15 @@
     ],
     [
       31,
+      "http://140.207.241.3:8080/live/program/live/qcxj/1300000/d1.m3u8"
+    ],
+    [
+      31,
       "http://huaweicdn.hb.chinamobile.com/PLTV/88888888/224/3221225841/1.m3u8"
     ],
     [
       31,
       "http://iptv.cdn.ha.chinamobile.com/PLTV/88888888/224/3221226327/index.m3u8"
-    ],
-    [
-      31,
-      "http://140.207.241.3:8080/live/program/live/qcxj/1300000/d1.m3u8"
     ],
     [
       31,
@@ -2119,34 +2107,6 @@
     ],
     [
       33,
-      "http://huaweicdn.hb.chinamobile.com/PLTV/88888888/224/3221225840/1.m3u8"
-    ],
-    [
-      33,
-      "http://live.aikan.miguvideo.com/PLTV/88888888/224/3221231646/index.m3u8"
-    ],
-    [
-      33,
-      "http://[2409:8087:3408:20:5040::106]:18890/PLTV/88888888/224/3221227087/index.m3u8"
-    ],
-    [
-      33,
-      "http://[2409:8087:74f1:21::8]/PLTV/88888888/224/3221226602/1.m3u8"
-    ],
-    [
-      33,
-      "http://w1.livecdn.yicai.com/hls/live/dftv_sd/live.m3u8"
-    ],
-    [
-      33,
-      "http://1.62.64.234/1142f717c2e0326d526ab914ec68dd30.v.smtcdns.net/t-fjnetv51.live.bestvcdn.com.cn/live/program/live/dfcjhd8m/8000000/mnf.m3u8"
-    ],
-    [
-      33,
-      "http://112.25.48.69/live/program/live/dfcj/1300000/mnf.m3u8"
-    ],
-    [
-      33,
       "http://116.162.6.192/1.v.smtcdns.net/hljbuv52.live.bestvcdn.com.cn/liveplay-kk.rtxapp.com/live/program/live/dfcjhd8m/8000000/mnf.m3u8"
     ],
     [
@@ -2167,10 +2127,6 @@
     ],
     [
       33,
-      "http://[2409:8087:1e02:20::2b]/PLTV/11/224/3221226134/index.m3u8"
-    ],
-    [
-      33,
       "http://[2409:8087:4400:20:1:a0f:11:9]/iptv.cdn.ha.chinamobile.com/PLTV/88888888/224/3221226583/index.m3u8"
     ],
     [
@@ -2188,39 +2144,71 @@
     [
       33,
       "http://183.207.249.7/PLTV/2/224/3221226033/index.m3u8"
+    ],
+    [
+      33,
+      "http://223.110.243.150/PLTV/2/224/3221226033/1.m3u8"
+    ],
+    [
+      33,
+      "http://39.134.168.76/PLTV/1/224/3221225578/index.m3u8"
+    ],
+    [
+      33,
+      "http://39.134.39.39/PLTV/88888888/224/3221226306/index.m3u8"
+    ],
+    [
+      33,
+      "http://huaweicdn.hb.chinamobile.com/PLTV/88888888/224/3221225840/1.m3u8"
+    ],
+    [
+      33,
+      "http://live.aikan.miguvideo.com/PLTV/88888888/224/3221231646/index.m3u8"
+    ],
+    [
+      33,
+      "http://[2409:8087:1e02:20::2b]/PLTV/11/224/3221226134/index.m3u8"
+    ],
+    [
+      33,
+      "http://[2409:8087:3408:20:5040::106]:18890/PLTV/88888888/224/3221227087/index.m3u8"
+    ],
+    [
+      33,
+      "http://[2409:8087:74f1:21::8]/PLTV/88888888/224/3221226602/1.m3u8"
     ]
   ],
-  "checked_routes": 1682,
+  "checked_routes": 1669,
   "checked_per_channel": {
     "1": 26,
     "2": 26,
-    "3": 26,
+    "3": 25,
     "4": 26,
     "5": 26,
     "6": 26,
     "7": 26,
     "8": 26,
-    "9": 26,
-    "10": 26,
+    "9": 24,
+    "10": 24,
     "11": 23,
     "12": 26,
     "13": 26,
     "14": 26,
     "15": 26,
     "16": 26,
-    "17": 26,
-    "18": 24,
+    "17": 23,
+    "18": 21,
     "19": 2,
-    "20": 2,
-    "21": 68,
+    "20": 3,
+    "21": 69,
     "22": 100,
     "23": 103,
-    "24": 67,
+    "24": 66,
     "25": 69,
-    "26": 68,
+    "26": 66,
     "27": 69,
     "28": 37,
-    "29": 69,
+    "29": 68,
     "30": 56,
     "31": 43,
     "32": 28,
